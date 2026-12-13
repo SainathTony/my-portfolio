@@ -10,19 +10,17 @@ export interface ProofPoint {
   label: string;
 }
 
-export interface Principle {
-  title: string;
-  body: string;
-}
-
 export interface AINote {
-  id: "mcp" | "agents" | "product";
+  id: "mcp" | "translation" | "agents" | "product";
   title: string;
   body: string;
   metrics: string[];
   /** Which diagram nodes light up when this note is hovered */
   nodes: string[];
 }
+
+/** Project names used as evidence chips across the site. */
+export type ProjectTag = "Fast GiG" | "MuMR" | "Rankek" | "Canva × Nova" | "ThoughtWorks" | "OSS";
 
 export interface CaseStudy {
   id: string;
@@ -32,9 +30,33 @@ export interface CaseStudy {
   built: string;
   outcome: string;
   stack: string[];
-  stamp: "IN PRODUCTION" | "SHIPPED" | "DELIVERED";
+  stamp: "IN PRODUCTION" | "SHIPPED" | "DELIVERED" | "BUILT SOLO" | "OPEN SOURCE";
+  /** A second, smaller stamp (e.g. PRE-LAUNCH) */
+  stamp2?: string;
   ai: boolean;
-  link?: Link;
+  links?: Link[];
+}
+
+/** A before → after fix: the "I leave it better than I found it" log. */
+export interface Revision {
+  project: ProjectTag;
+  area: string;
+  before: string;
+  after: string;
+}
+
+/** One habit for spending fewer tokens, with where it's used. */
+export interface TokenHabit {
+  title: string;
+  body: string;
+  usedIn: ProjectTag[];
+}
+
+export interface RoleGroup {
+  /** e.g. "FastCo · Fast GiG" */
+  client: string;
+  when?: string;
+  bullets: string[];
 }
 
 export interface Role {
@@ -45,11 +67,19 @@ export interface Role {
   /** Short handwritten date for the margin, e.g. "Aug '22 → now" */
   when: string;
   summary: string;
-  bullets: string[];
+  bullets?: string[];
+  /** Client engagements, for consultancy roles */
+  groups?: RoleGroup[];
   stack: string[];
+}
+
+export interface Tool {
+  name: string;
+  /** Projects where this shows up in my own work */
+  usedIn?: ProjectTag[];
 }
 
 export interface ToolGroup {
   name: string;
-  items: string[];
+  items: Tool[];
 }

@@ -1,7 +1,8 @@
 import { motion, useReducedMotion } from "framer-motion";
-import { hero, links, person, proofPoints } from "../data/portfolioData";
+import { useState } from "react";
+import { hero, links, person, proofPoints, tldr } from "../data/portfolioData";
 import { roughArrow } from "../lib/sketch";
-import { DrawPath, HandCircle, HandUnderline, Highlight } from "../components/ink";
+import { DrawPath, HandCircle, HandUnderline, Highlight, Stamp, Tape } from "../components/ink";
 // Small wrapper (SVG poster + trail). three.js itself is dynamically imported inside it after idle.
 import PaperPlane from "../components/plane/PaperPlane";
 
@@ -44,43 +45,117 @@ const RECEIPT_CLIP = receiptClip();
 
 function ProofStrip() {
   return (
-    <div
-      className="rise relative mt-8 md:col-span-12 md:mt-4"
-      style={{ filter: "drop-shadow(0 6px 7px rgba(74,58,34,.16))", animationDelay: "450ms" }}
-    >
+    // overflow-hidden is the printer slot: the receipt feeds out from under the top edge.
+    // The padding leaves room for its drop shadow.
+    <div className="relative -mx-3 mt-8 overflow-hidden px-3 pb-6 md:col-span-12 md:mt-4">
       <div
-        className="bg-paper-raised px-5 pb-7 pt-6 sm:px-7"
-        style={{ clipPath: RECEIPT_CLIP, backgroundImage: "var(--grain)" }}
+        className="print"
+        style={{ filter: "drop-shadow(0 6px 7px rgba(74,58,34,.16))", animationDelay: "450ms" }}
       >
-        <p className="flex justify-between border-b border-dashed border-ink/25 pb-2.5 font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted">
-          <span>Receipt No. 0006 · HYD</span>
-          <span aria-hidden>items: {proofPoints.length}</span>
-        </p>
-        <dl className="mt-4 grid grid-cols-2 md:grid-cols-4">
-          {proofPoints.map((p, i) => (
-            <div
-              key={p.value}
-              className={`py-2 pr-4 md:px-6 md:first:pl-0 ${i % 2 ? "border-l border-dashed border-ink/25 pl-4" : ""} ${
-                i > 1 ? "border-t border-dashed border-ink/25 pt-4 md:border-t-0 md:pt-2" : ""
-              } ${i === 2 ? "md:border-l md:border-dashed md:border-ink/25" : ""}`}
-            >
-              <dt className="sr-only">{p.label}</dt>
-              <dd className="m-0">
-                <span className="block font-display text-[34px] font-[560] leading-none tracking-[-0.02em] md:text-[44px]">
-                  <Highlight delay={900 + i * 140}>{p.value}</Highlight>
-                </span>
-                <span className="mt-2 block max-w-[26ch] text-[14.5px] leading-snug text-ink-muted">{p.label}</span>
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <div
+          className="bg-paper-raised px-5 pb-7 pt-6 sm:px-7"
+          style={{ clipPath: RECEIPT_CLIP, backgroundImage: "var(--grain)" }}
+        >
+          <p className="flex justify-between border-b border-dashed border-ink/25 pb-2.5 font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted">
+            <span>Receipt No. 0006 · HYD</span>
+            <span aria-hidden>items: {proofPoints.length}</span>
+          </p>
+          <dl className="mt-2 grid grid-cols-2 md:grid-cols-3">
+            {proofPoints.map((p, i) => (
+              <div
+                key={p.value}
+                className={[
+                  "border-dashed border-ink/25 py-4 pr-4",
+                  i % 2 ? "border-l pl-4" : "pl-0",
+                  i >= 2 ? "border-t" : "",
+                  i % 3 ? "md:border-l md:pl-6" : "md:border-l-0 md:pl-0",
+                  i >= 3 ? "md:border-t" : "md:border-t-0",
+                ].join(" ")}
+              >
+                <dt className="sr-only">{p.label}</dt>
+                <dd className="m-0">
+                  <span className="block whitespace-nowrap font-display text-[32px] font-[560] leading-none tracking-[-0.02em] md:text-[44px]">
+                    <Highlight delay={1350 + i * 130}>{p.value}</Highlight>
+                  </span>
+                  <span className="mt-2 block max-w-[30ch] text-[14.5px] leading-snug text-ink-muted">{p.label}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-3 flex justify-between border-t border-dashed border-ink/25 pt-2.5 font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted">
+            <span>every figure traceable</span>
+            <span aria-hidden>thank you · come again</span>
+          </p>
+        </div>
       </div>
     </div>
   );
 }
 
-export default function Hero() {
+const SUMMARY = [
+  `${person.name} — Senior full-stack engineer, applied AI.`,
+  ...tldr.slice(1).map(([k, v]) => `${k}: ${v}.`),
+  `${person.email} · https://sainathtony.github.io/my-portfolio/`,
+].join("\n");
 
+function CopySummary() {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(SUMMARY);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2200);
+    } catch {
+      setCopied(false);
+    }
+  };
+  return (
+    <button type="button" onClick={copy} className="btn-paper justify-center" aria-live="polite">
+      {copied ? "Copied ✓" : "Copy summary"}
+    </button>
+  );
+}
+
+/** "The 30-second version": the facts a recruiter screens for, on one index card. */
+function TldrCard() {
+  return (
+    <div className="rise relative mt-6 md:col-span-12 md:mt-2" style={{ animationDelay: "650ms" }}>
+      <article aria-labelledby="tldr-title" className="index-card mx-auto max-w-[940px] md:translate-x-3">
+        <Tape className="-top-3 left-10" rotate={-5} width={86} />
+        <header className="relative flex h-[77px] items-end justify-between gap-4 px-6 pb-2.5 sm:px-8">
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">For recruiters · TL;DR</p>
+            <h2 id="tldr-title" className="mt-0.5 text-[26px] font-[560] leading-[1.1] tracking-[-0.015em]">
+              The 30-second version
+            </h2>
+          </div>
+          <Stamp text="OPEN TO REMOTE" size="sm" rotate={-6} press delay={1.6} className="mb-2 hidden shrink-0 sm:block" />
+        </header>
+        <div className="grid gap-x-10 px-6 pb-[30px] sm:px-8 md:grid-cols-[1fr_190px]">
+          <dl className="m-0">
+            {tldr.map(([k, v]) => (
+              <div key={k} className="grid grid-cols-1 sm:grid-cols-[104px_1fr]">
+                <dt className="font-mono text-[11px] uppercase leading-[30px] tracking-[0.08em] text-ink-faint">{k}</dt>
+                <dd className={`m-0 text-[16px] leading-[30px] ${k === "Open to" ? "font-medium text-ink" : "text-ink"}`}>{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-[30px] flex flex-col gap-2.5 md:mt-[6px]">
+            <a href={links.resume} target="_blank" rel="noopener noreferrer" className="btn-ink justify-center">
+              Résumé (PDF) <span aria-hidden>↗</span>
+            </a>
+            <a href={`mailto:${person.email}`} className="btn-paper justify-center">
+              Email me
+            </a>
+            <CopySummary />
+          </div>
+        </div>
+      </article>
+    </div>
+  );
+}
+
+export default function Hero() {
   return (
     <section id="top" aria-labelledby="hero-title" className="relative overflow-x-clip pb-14 pt-24 md:pb-16 md:pt-28">
       <div
@@ -160,6 +235,7 @@ export default function Hero() {
           </div>
 
           <ProofStrip />
+          <TldrCard />
         </div>
       </div>
     </section>

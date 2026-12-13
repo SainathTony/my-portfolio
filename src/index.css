@@ -35,6 +35,8 @@
 
   body {
     @apply font-sans text-ink antialiased;
+    /* tape and stamps hang over sheet edges on purpose; clip (not hidden) keeps position: sticky working */
+    overflow-x: clip;
     background-color: var(--paper);
     background-image: var(--grain), var(--mottle);
     font-size: 17px;
@@ -251,6 +253,48 @@
     background-size: 100% 72%;
   }
 
+  /* Pen strike-through — animated by toggling .is-on (see <Strike>) */
+  .strike {
+    background-image: linear-gradient(rgba(200, 64, 42, 0.88), rgba(200, 64, 42, 0.88));
+    background-repeat: no-repeat;
+    background-size: 0% 2px;
+    background-position: 0 58%;
+    transition:
+      background-size 700ms var(--ease-paper),
+      color 500ms ease;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .strike.is-on {
+    background-size: 100% 2px;
+    color: #8a8274;
+  }
+
+  /* Toolbox: "used in …" note that appears over a skill on hover */
+  .tool-name {
+    @apply cursor-default decoration-fountain/50 decoration-dotted underline-offset-4;
+  }
+  .tool:hover .tool-name {
+    @apply underline;
+  }
+  .tool-note {
+    @apply pointer-events-none absolute bottom-[calc(100%+6px)] left-0 z-10 translate-y-1 whitespace-nowrap rounded-[2px] bg-paper-raised px-2 py-1 font-mono text-[10.5px] uppercase tracking-[0.06em] text-fountain opacity-0 shadow-sticky transition-[opacity,transform] duration-200 ease-paper;
+  }
+  .tool:hover .tool-note {
+    @apply translate-y-0 opacity-100;
+  }
+  /* the last column opens its notes leftwards, so they never run off the page */
+  .tool-groups > :nth-child(3n) .tool-note {
+    left: auto;
+    right: 0;
+  }
+  /* phones have no hover: keep the note for screen readers only, so it can't widen the page */
+  @media (max-width: 639px) {
+    .tool-note {
+      @apply sr-only;
+    }
+  }
+
   .link-ink {
     @apply underline decoration-ink/30 decoration-1 transition-colors duration-200 hover:text-fountain hover:decoration-fountain;
   }
@@ -279,8 +323,23 @@
   animation: rise 700ms var(--ease-paper) both;
 }
 
+/* Receipt feeding out of a thermal printer: stepped, so it ticks out line by line. Pure CSS for the same LCP reason. */
+@keyframes print {
+  from {
+    /* past the slot by a little more than the drop shadow, so no shadow peeks out before printing */
+    transform: translateY(calc(-100% - 28px));
+  }
+  to {
+    transform: none;
+  }
+}
+.print {
+  animation: print 1300ms steps(18, end) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .hl {
+  .hl,
+  .strike {
     transition: none;
   }
   *,

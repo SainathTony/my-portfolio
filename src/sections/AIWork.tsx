@@ -1,15 +1,20 @@
-import { motion, useReducedMotion } from "framer-motion";
-import { useState } from "react";
-import { aiIntro, aiNotes, principles } from "../data/portfolioData";
+import { animate, motion, useInView, useReducedMotion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { aiIntro, aiNotes } from "../data/portfolioData";
 import type { AINote } from "../types/portfolio";
-import { rng, roughArrow, roughLine, roughRect } from "../lib/sketch";
-import { DrawPath, EASE, Highlight, Reveal, SectionHeader, Tape } from "../components/ink";
-
-/* ------------------------------- the diagram ------------------------------- */
+import { roughArrow, roughRect } from "../lib/sketch";
+import { DrawPath, HandRule, Highlight, Reveal, SectionHeader, Tape } from "../components/ink";
 
 type NodeId = "people" | "agent" | "mcp" | "data" | "workflows" | "services";
 type Box = [x: number, y: number, w: number, h: number];
-type Edge = { from: [number, number]; to: [number, number]; bend: number; label?: [string, number, number] };
+type Edge = {
+  from: [number, number];
+  to: [number, number];
+  bend: number;
+  label?: [string, number, number];
+  /** the two nodes this edge connects — packets on it stay bright when either is active */
+  link: [NodeId, NodeId];
+};
 
 const NODE_TEXT: Record<NodeId, [title: string, note: string]> = {
   people: ["People", "ask in plain words"],
@@ -35,12 +40,12 @@ const LAYOUTS: Record<
       services: [470, 318, 160, 66],
     },
     edges: [
-      { from: [190, 74], to: [248, 74], bend: -0.12, label: ["asks", 202, 62] },
-      { from: [330, 126], to: [330, 216], bend: 0.12, label: ["tool calls", 342, 176] },
-      { from: [412, 248], to: [466, 172], bend: -0.12 },
-      { from: [412, 264], to: [466, 260], bend: 0.05 },
-      { from: [412, 284], to: [466, 350], bend: 0.12 },
-      { from: [258, 124], to: [112, 126], bend: -0.35 },
+      { from: [190, 74], to: [248, 74], bend: -0.12, label: ["asks", 202, 62], link: ["people", "agent"] },
+      { from: [330, 126], to: [330, 216], bend: 0.12, label: ["tool calls", 342, 176], link: ["agent", "mcp"] },
+      { from: [412, 248], to: [466, 172], bend: -0.12, link: ["mcp", "data"] },
+      { from: [412, 264], to: [466, 260], bend: 0.05, link: ["mcp", "workflows"] },
+      { from: [412, 284], to: [466, 350], bend: 0.12, link: ["mcp", "services"] },
+      { from: [258, 124], to: [112, 126], bend: -0.35, link: ["agent", "people"] },
     ],
     mine: [74, 272, "the part I build →"],
     returnLabel: [150, 178, -4],
@@ -56,17 +61,97 @@ const LAYOUTS: Record<
       services: [91, 550, 158, 62],
     },
     edges: [
-      { from: [178, 90], to: [178, 146], bend: 0.1, label: ["asks", 190, 124] },
-      { from: [178, 222], to: [178, 288], bend: -0.1, label: ["tool calls", 190, 260] },
-      { from: [140, 372], to: [92, 448], bend: -0.1 },
-      { from: [214, 372], to: [252, 448], bend: 0.1 },
-      { from: [170, 372], to: [170, 546], bend: 0.04 },
-      { from: [82, 196], to: [82, 56], bend: -0.3 },
+      { from: [178, 90], to: [178, 146], bend: 0.1, label: ["asks", 190, 124], link: ["people", "agent"] },
+      { from: [178, 222], to: [178, 288], bend: -0.1, label: ["tool calls", 190, 260], link: ["agent", "mcp"] },
+      { from: [140, 372], to: [92, 448], bend: -0.1, link: ["mcp", "data"] },
+      { from: [214, 372], to: [252, 448], bend: 0.1, link: ["mcp", "workflows"] },
+      { from: [170, 372], to: [170, 546], bend: 0.04, link: ["mcp", "services"] },
+      { from: [82, 196], to: [82, 56], bend: -0.3, link: ["agent", "people"] },
     ],
     mine: [258, 334, "← I build"],
     returnLabel: [22, 160, -90],
   },
 };
+
+/* -------------------------------- packets -------------------------------- */
+
+/**
+ * When each edge fires in the request's round trip (s), and the loop length.
+ * asks → tool calls → fan out to data / workflows / services → answer comes back.
+ */
+const PACKET_TIMING: [start: number, duration: number][] = [
+  [0, 0.55],
+  [0.6, 0.6],
+  [1.25, 0.55],
+  [1.35, 0.55],
+  [1.45, 0.55],
+  [2.15, 0.9],
+];
+const PACKET_CYCLE = 4.2;
+
+/**
+ * An ink dot (with a fainter one trailing it) that travels one edge on a loop
+ * while the diagram is on screen. Positions are written straight to the DOM,
+ * so the loop never re-renders React.
+ */
+function Packet({
+  d,
+  timing,
+  running,
+  dim,
+}: {
+  d: string;
+  timing: [number, number];
+  running: boolean;
+  dim: boolean;
+}) {
+  const pathRef = useRef<SVGPathElement>(null);
+  const headRef = useRef<SVGCircleElement>(null);
+  const tailRef = useRef<SVGCircleElement>(null);
+
+  useEffect(() => {
+    const path = pathRef.current;
+    const head = headRef.current;
+    const tail = tailRef.current;
+    if (!running || !path || !head || !tail) return;
+    const len = path.getTotalLength();
+    const place = (el: SVGCircleElement, t: number) => {
+      const p = path.getPointAtLength(Math.min(1, Math.max(0, t)) * len);
+      el.setAttribute("cx", p.x.toFixed(1));
+      el.setAttribute("cy", p.y.toFixed(1));
+    };
+    const [start, duration] = timing;
+    const controls = animate(0, 1, {
+      duration,
+      delay: start,
+      ease: [0.45, 0, 0.55, 1],
+      repeat: Infinity,
+      repeatDelay: PACKET_CYCLE - duration,
+      onUpdate: (t) => {
+        const visible = t > 0.001 && t < 0.999;
+        head.style.opacity = visible ? "1" : "0";
+        tail.style.opacity = visible ? "0.35" : "0";
+        place(head, t);
+        place(tail, t - 0.09);
+      },
+    });
+    return () => {
+      controls.stop();
+      head.style.opacity = "0";
+      tail.style.opacity = "0";
+    };
+  }, [running, timing]);
+
+  return (
+    <g style={{ opacity: dim ? 0.18 : 1, transition: "opacity 200ms ease" }} aria-hidden>
+      <path ref={pathRef} d={d} fill="none" stroke="none" />
+      <circle ref={tailRef} r={2.6} className="fill-fountain" style={{ opacity: 0 }} />
+      <circle ref={headRef} r={4} className="fill-vermilion" style={{ opacity: 0 }} />
+    </g>
+  );
+}
+
+/* ------------------------------- the diagram ------------------------------- */
 
 function Diagram({
   layout,
@@ -80,8 +165,19 @@ function Diagram({
   const L = LAYOUTS[layout];
   const reduce = useReducedMotion();
   const ids = Object.keys(L.boxes) as NodeId[];
+  const svgRef = useRef<SVGSVGElement>(null);
+  const onScreen = useInView(svgRef, { amount: 0.3 });
+  // wait for the arrows to finish drawing before the first packet sets off
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    if (!onScreen || drawn) return;
+    const t = window.setTimeout(() => setDrawn(true), 1800);
+    return () => window.clearTimeout(t);
+  }, [onScreen, drawn]);
+  const running = !reduce && onScreen && drawn;
   return (
     <svg
+      ref={svgRef}
       viewBox={`0 0 ${L.view[0]} ${L.view[1]}`}
       className="h-auto w-full overflow-visible"
       role="img"
@@ -174,6 +270,20 @@ function Diagram({
         );
       })}
 
+      {/* a request making its round trip */}
+      {L.edges.map((e, i) => {
+        const a = roughArrow(e.from[0], e.from[1], e.to[0], e.to[1], e.bend, 40 + i, 9);
+        return (
+          <Packet
+            key={i}
+            d={a.shaft}
+            timing={PACKET_TIMING[i]}
+            running={running}
+            dim={active.size > 0 && !e.link.some((n) => active.has(n))}
+          />
+        );
+      })}
+
       {/* the bit that's mine */}
       <motion.text
         x={L.mine[0]}
@@ -232,30 +342,6 @@ function Note({
   );
 }
 
-/* ------------------------------- principles ------------------------------- */
-
-/** Hand-ticked box. Every instance gets its own wobble, tilt and size, so none are clip-art twins. */
-function Checkbox({ seed }: { seed: number }) {
-  const r = rng(seed * 7 + 3);
-  const j = () => (r() - 0.5) * 3;
-  const tick = `M${5 + j()} ${14 + j()} Q${9 + j()} ${17 + j()} ${11 + j() * 0.5} ${21 + j() * 0.5} Q${16 + j()} ${9 + j()} ${25 + j()} ${3 + j()}`;
-  const tilt = (r() - 0.5) * 12;
-  const scale = 0.92 + r() * 0.16;
-  return (
-    <svg
-      viewBox="0 0 28 28"
-      className="mt-1 h-7 w-7 shrink-0 overflow-visible"
-      style={{ transform: `rotate(${tilt}deg) scale(${scale})` }}
-      aria-hidden
-    >
-      <g className="text-ink" stroke="currentColor">
-        <path d={roughRect(2, 6, 18, 18, seed, 1)} fill="none" strokeWidth="1.4" strokeLinecap="round" />
-      </g>
-      <DrawPath d={tick} stroke="var(--vermilion)" strokeWidth={2.4} duration={0.45} delay={0.3} />
-    </svg>
-  );
-}
-
 /* --------------------------------- section --------------------------------- */
 
 export default function AIWork() {
@@ -278,7 +364,7 @@ export default function AIWork() {
         <Reveal>
           <div className="paper-graph relative rounded-[2px] p-5 shadow-sheet sm:p-8 md:p-10">
             <Tape className="-left-6 -top-3" rotate={-34} />
-            <Tape className="-right-6 -top-3" rotate={36} />
+            <Tape className="-right-3 -top-3 sm:-right-6" rotate={36} />
             {/* fold crease */}
             <div
               aria-hidden
@@ -290,7 +376,8 @@ export default function AIWork() {
             />
 
             <div className="relative grid gap-8 lg:grid-cols-[1.45fr_1fr] lg:gap-10">
-              <div>
+              {/* on wide screens the diagram stays put while you read the notes beside it */}
+              <div className="lg:sticky lg:top-24 lg:self-start">
                 <p className="label mb-4 text-[11.5px]">fig. 2 — the pattern I build (simplified)</p>
                 <div className="hidden sm:block">
                   <Diagram layout="wide" active={activeNodes} onHover={setHoverNode} />
@@ -300,7 +387,7 @@ export default function AIWork() {
                 </div>
               </div>
 
-              <ol className="m-0 list-none space-y-1 self-center p-0">
+              <ol className="m-0 list-none space-y-1 p-0">
                 {aiNotes.map((n, i) => (
                   <Note key={n.id} note={n} index={i} on={noteOn(n)} onHover={setHoverNote} />
                 ))}
@@ -308,39 +395,12 @@ export default function AIWork() {
             </div>
           </div>
         </Reveal>
-
-        <div className="mt-16 grid gap-6 md:mt-20 md:grid-cols-[minmax(0,320px)_1fr] md:gap-14">
-          <Reveal className="md:sticky md:top-28 md:self-start">
-            <h3 className="text-[clamp(26px,3vw,36px)] font-[560] leading-tight tracking-[-0.015em]">
-              How I build with AI
-            </h3>
-            <p className="hand mt-3 -rotate-2 text-[20px]">my working rules ↘</p>
-          </Reveal>
-          <ul className="m-0 max-w-[720px] list-none divide-y divide-dashed divide-ink/20 p-0">
-            {principles.map((p, i) => (
-              <motion.li
-                key={p.title}
-                className="flex gap-5 py-6 first:pt-2"
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.4 }}
-                transition={{ duration: 0.6, ease: EASE, delay: Math.min(i, 3) * 0.05 }}
-              >
-                <Checkbox seed={80 + i} />
-                <div>
-                  <p className="font-display text-[21px] font-[560] leading-snug tracking-[-0.01em]">{p.title}</p>
-                  <p className="mt-1.5 text-[16px] leading-relaxed text-ink-muted">{p.body}</p>
-                </div>
-              </motion.li>
-            ))}
-          </ul>
-        </div>
       </div>
 
       {/* hand-drawn divider */}
-      <svg aria-hidden viewBox="0 0 1200 8" className="page mt-16 block h-2 text-ink/20 md:mt-24" preserveAspectRatio="none">
-        <path d={roughLine(0, 4, 1200, 4, 99, 2)} fill="none" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-      </svg>
+      <div className="page mt-16 md:mt-24">
+        <HandRule seed={99} />
+      </div>
     </section>
   );
 }

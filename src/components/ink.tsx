@@ -8,15 +8,10 @@ import {
   useReducedMotion,
   type HTMLMotionProps,
 } from "framer-motion";
-import {
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
-import { roughEllipse, squiggle } from "../lib/sketch";
+import { useId, useRef, type CSSProperties, type ReactNode } from "react";
+import { rng, roughEllipse, roughLine, roughRect, squiggle } from "../lib/sketch";
+import { useBoxSize } from "../lib/useBoxSize";
+import type { ProjectTag } from "../types/portfolio";
 
 export const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -72,33 +67,6 @@ export function Highlight({
       {children}
     </span>
   );
-}
-
-/* ------------------------------------------------------------- useBoxSize */
-
-/**
- * Pixel size of an element. Hand-drawn marks are generated in real pixels:
- * stretching a fixed viewBox distorts the stroke, and framer's pathLength
- * breaks under vector-effect="non-scaling-stroke".
- */
-function useBoxSize<T extends Element>() {
-  const ref = useRef<T>(null);
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const read = () => {
-      const r = el.getBoundingClientRect();
-      const w = Math.round(r.width);
-      const h = Math.round(r.height);
-      setSize((s) => (s && s.w === w && s.h === h ? s : { w, h }));
-    };
-    read();
-    const ro = new ResizeObserver(read);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return [ref, size] as const;
 }
 
 /* -------------------------------------------------------------- HandCircle */
@@ -274,11 +242,13 @@ export function DrawPath({
       className={className}
       style={style}
       initial={reduce ? { opacity: 0 } : { pathLength: 0, opacity: 0 }}
-      whileInView={reduce ? { opacity: 1 } : { pathLength: 1, opacity: 1 }}
+      // Always land on pathLength 1: the server render (and first client pass) can't know about
+      // reduced motion, so `initial` may already have set pathLength to 0 by the time `reduce` flips.
+      whileInView={{ pathLength: 1, opacity: 1 }}
       viewport={{ once: true, amount: 0.2 }}
       transition={{
-        pathLength: { duration, ease: [0.65, 0, 0.35, 1], delay },
-        opacity: { duration: 0.01, delay },
+        pathLength: { duration: reduce ? 0 : duration, ease: [0.65, 0, 0.35, 1], delay: reduce ? 0 : delay },
+        opacity: { duration: reduce ? 0.2 : 0.01, delay: reduce ? 0 : delay },
       }}
     />
   );
@@ -286,32 +256,56 @@ export function DrawPath({
 
 /* ------------------------------------------------------------------ Stamp */
 
-/** Vermilion rubber stamp with uneven ink. */
+/**
+ * Vermilion rubber stamp with uneven ink.
+ * `press` brings it down onto the paper when scrolled into view: it lands a touch
+ * oversized and skewed, then settles, like a hand stamping a card.
+ */
 export function Stamp({
   text,
   rotate = -8,
   className = "",
   size = "md",
+  press = false,
+  delay = 0.25,
 }: {
   text: string;
   rotate?: number;
   className?: string;
   size?: "sm" | "md";
+  press?: boolean;
+  delay?: number;
 }) {
   const id = useSafeId();
+  const reduce = useReducedMotion();
   const fs = size === "sm" ? 11 : 13.5;
   const padX = size === "sm" ? 9 : 12;
   const h = size === "sm" ? 26 : 34;
   const w = Math.round(text.length * fs * 0.68 + padX * 2);
+  const motionProps = press
+    ? {
+        initial: reduce ? { opacity: 0, rotate } : { opacity: 0, scale: 1.55, rotate: rotate - 9 },
+        whileInView: { opacity: 1, scale: 1, rotate },
+        viewport: { once: true, amount: 0.9 },
+        transition: reduce
+          ? { duration: 0.2, delay }
+          : {
+              delay,
+              opacity: { duration: 0.08, delay },
+              scale: { type: "spring" as const, stiffness: 520, damping: 22, mass: 0.7, delay },
+              rotate: { type: "spring" as const, stiffness: 380, damping: 18, delay },
+            },
+      }
+    : { style: { transform: `rotate(${rotate}deg)` } };
   return (
-    <svg
+    <motion.svg
       aria-label={text}
       role="img"
       width={w}
       height={h}
       viewBox={`0 0 ${w} ${h}`}
       className={`pointer-events-none select-none mix-blend-multiply ${className}`}
-      style={{ transform: `rotate(${rotate}deg)` }}
+      {...motionProps}
     >
       <defs>
         <filter id={`ink-${id}`} x="-5%" y="-10%" width="110%" height="120%">
@@ -344,7 +338,7 @@ export function Stamp({
           {text}
         </text>
       </g>
-    </svg>
+    </motion.svg>
   );
 }
 
@@ -402,5 +396,99 @@ export function SectionHeader({
         </div>
       )}
     </Reveal>
+  );
+}
+
+/* ---------------------------------------------------------------- TickBox */
+
+/** Hand-ticked box. Every instance gets its own wobble, tilt and size, so none are clip-art twins. */
+export function TickBox({
+  seed,
+  delay = 0.3,
+  className = "mt-1",
+}: {
+  seed: number;
+  delay?: number;
+  className?: string;
+}) {
+  const r = rng(seed * 7 + 3);
+  const j = () => (r() - 0.5) * 3;
+  const tick = `M${5 + j()} ${14 + j()} Q${9 + j()} ${17 + j()} ${11 + j() * 0.5} ${21 + j() * 0.5} Q${16 + j()} ${9 + j()} ${25 + j()} ${3 + j()}`;
+  const tilt = (r() - 0.5) * 12;
+  const scale = 0.92 + r() * 0.16;
+  return (
+    <svg
+      viewBox="0 0 28 28"
+      className={`h-7 w-7 shrink-0 overflow-visible ${className}`}
+      style={{ transform: `rotate(${tilt}deg) scale(${scale})` }}
+      aria-hidden
+    >
+      <g className="text-ink" stroke="currentColor">
+        <path d={roughRect(2, 6, 18, 18, seed, 1)} fill="none" strokeWidth="1.4" strokeLinecap="round" />
+      </g>
+      <DrawPath d={tick} stroke="var(--vermilion)" strokeWidth={2.4} duration={0.45} delay={delay} />
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ Strike */
+
+/**
+ * A vermilion pen stroke drawn through text when `on` flips. Works across wrapped
+ * lines (box-decoration-break: clone), so long sentences strike line by line.
+ */
+export function Strike({
+  children,
+  on,
+  delay = 0,
+}: {
+  children: ReactNode;
+  on: boolean;
+  /** ms */
+  delay?: number;
+}) {
+  return (
+    <span className={`strike ${on ? "is-on" : ""}`} style={{ transitionDelay: `${delay}ms` }}>
+      {children}
+    </span>
+  );
+}
+
+/* ---------------------------------------------------------------- HandRule */
+
+/** A pencil rule that draws itself across the page when scrolled into view. */
+export function HandRule({ seed = 99, className = "" }: { seed?: number; className?: string }) {
+  const [ref, size] = useBoxSize<SVGSVGElement>();
+  return (
+    <svg
+      ref={ref}
+      aria-hidden
+      viewBox={size ? `0 0 ${size.w} 8` : undefined}
+      className={`block h-2 w-full overflow-visible text-ink/25 ${className}`}
+    >
+      {size && (
+        <g stroke="currentColor">
+          <DrawPath d={roughLine(0, 4, size.w, 4, seed, 2)} strokeWidth={1.2} duration={1.6} />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------ ProjectChips */
+
+/** Small mono tags naming where something was used — evidence, not decoration. */
+export function ProjectChips({ tags, className = "" }: { tags: ProjectTag[]; className?: string }) {
+  return (
+    <span className={`flex flex-wrap gap-1.5 ${className}`}>
+      {tags.map((t) => (
+        <span
+          key={t}
+          className="rounded-[2px] border border-ink/25 bg-paper-raised/70 px-1.5 py-px font-mono text-[10.5px] uppercase leading-[18px] tracking-[0.06em] text-ink-muted"
+        >
+          {t}
+        </span>
+      ))}
+    </span>
   );
 }

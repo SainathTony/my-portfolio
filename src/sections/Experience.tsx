@@ -13,6 +13,21 @@ function Tick({ seed }: { seed: number }) {
   );
 }
 
+function Bullets({ items }: { items: string[] }) {
+  return (
+    <ul className="m-0 list-none p-0">
+      {items.map((b) => (
+        <li key={b} className="relative pl-6 text-[16.5px] leading-[32px]">
+          <span aria-hidden className="hand absolute left-0 top-0 text-[18px] leading-[32px] text-vermilion">
+            –
+          </span>
+          {b}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Entry({ role, i }: { role: Role; i: number }) {
   return (
     <motion.li
@@ -34,16 +49,18 @@ function Entry({ role, i }: { role: Role; i: number }) {
           <span className="text-ink-muted">{role.location}</span>
         </p>
         <p className="m-0 text-[16.5px] italic leading-[32px] text-ink-muted">{role.summary}</p>
-        <ul className="m-0 list-none p-0">
-          {role.bullets.map((b) => (
-            <li key={b} className="relative pl-6 text-[16.5px] leading-[32px]">
-              <span aria-hidden className="hand absolute left-0 top-0 text-[18px] leading-[32px] text-vermilion">
-                –
-              </span>
-              {b}
-            </li>
-          ))}
-        </ul>
+        {role.groups?.map((g) => (
+          <div key={g.client}>
+            {/* client engagement: a mono label on its own rule, so the 32px rhythm holds */}
+            <p className="m-0 flex items-center gap-2.5 font-mono text-[12px] uppercase leading-[32px] tracking-[0.08em] text-vermilion">
+              <span aria-hidden className="inline-block h-px w-4 bg-vermilion/60" />
+              {g.client}
+              {g.when && <span className="normal-case tracking-normal text-ink-faint">· {g.when}</span>}
+            </p>
+            <Bullets items={g.bullets} />
+          </div>
+        ))}
+        {role.bullets && <Bullets items={role.bullets} />}
         <p className="m-0 font-mono text-[12px] leading-[32px] text-ink-muted">{role.stack.join(" · ")}</p>
       </div>
     </motion.li>
@@ -78,7 +95,7 @@ export default function Experience() {
   return (
     <section id="experience" aria-labelledby="experience-title" className="relative scroll-mt-16 py-14 md:py-20">
       <div className="page">
-        <SectionHeader id="experience-title" index="03" label="Experience" title="Where I learned it" />
+        <SectionHeader id="experience-title" index="05" label="Experience" title="Where I learned it" />
 
         <Reveal>
           <div className="curl paper-ruled ruled-offset relative rounded-[2px] pb-8 pl-10 pr-5 pt-[32px] shadow-sheet [--margin-x:22px] sm:pr-8 md:pl-0 md:pr-10 md:[--margin-x:220px]">

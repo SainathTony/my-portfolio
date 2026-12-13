@@ -2,7 +2,9 @@ import { MotionConfig } from "framer-motion";
 import Nav from "./components/Nav";
 import Hero from "./sections/Hero";
 import AIWork from "./sections/AIWork";
+import TokenDiscipline from "./sections/TokenDiscipline";
 import Work from "./sections/Work";
+import Changelog from "./sections/Changelog";
 import Experience from "./sections/Experience";
 import Toolbox from "./sections/Toolbox";
 import About from "./sections/About";
@@ -22,7 +24,9 @@ export default function App() {
       <main>
         <Hero />
         <AIWork />
+        <TokenDiscipline />
         <Work />
+        <Changelog />
         <Experience />
         <Toolbox />
         <About />

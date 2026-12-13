@@ -14,7 +14,7 @@ export default [
     languageOptions: {
       parser: parser,
       ecmaVersion: 2020,
-      globals: globals.browser,
+      globals: { ...globals.browser, __BUILD_DATE__: "readonly" },
     },
     plugins: {
       "@typescript-eslint": tseslint,

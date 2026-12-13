@@ -1,12 +1,14 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { useEffect, useState } from "react";
 import { links, person } from "../data/portfolioData";
-import { squiggle } from "../lib/sketch";
+import { roughLine, squiggle } from "../lib/sketch";
+import { useBoxSize } from "../lib/useBoxSize";
 import { EASE } from "./ink";
 
 const NAV_ITEMS = [
   { id: "ai", label: "AI work" },
   { id: "work", label: "Work" },
+  { id: "changelog", label: "Changelog" },
   { id: "experience", label: "Experience" },
   { id: "about", label: "About" },
   { id: "contact", label: "Contact" },
@@ -58,6 +60,35 @@ function Squiggle() {
   );
 }
 
+/** A graphite line under the bar that draws across as you read down the page. */
+function ScrollPencil({ show }: { show: boolean }) {
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: 0.001 });
+  const [ref, size] = useBoxSize<SVGSVGElement>();
+  return (
+    <svg
+      ref={ref}
+      aria-hidden
+      viewBox={size ? `0 0 ${size.w} 6` : undefined}
+      className={`pointer-events-none absolute inset-x-0 -bottom-[3px] h-[6px] w-full overflow-visible text-ink/45 transition-opacity duration-300 ${
+        show && !reduce ? "opacity-100" : "opacity-0"
+      }`}
+    >
+      {size && (
+        <motion.path
+          d={roughLine(0, 3, size.w, 3, 17, 1.2)}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.6}
+          strokeLinecap="round"
+          style={{ pathLength: progress }}
+        />
+      )}
+    </svg>
+  );
+}
+
 export default function Nav() {
   const active = useActiveSection();
   const [scrolled, setScrolled] = useState(false);
@@ -85,6 +116,7 @@ export default function Nav() {
           : "bg-transparent"
       }`}
     >
+      <ScrollPencil show={scrolled && !open} />
       <nav className="page flex h-16 items-center justify-between" aria-label="Primary">
         <a
           href="#top"
@@ -96,7 +128,7 @@ export default function Nav() {
           {person.shortName}
         </a>
 
-        <ul className="hidden items-center gap-7 md:flex">
+        <ul className="hidden items-center gap-5 md:flex lg:gap-7">
           {NAV_ITEMS.map((item) => (
             <li key={item.id}>
               <a

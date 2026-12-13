@@ -1,69 +1,37 @@
-# React + TypeScript + Vite
+# Sainath Bottupally — portfolio
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**Live:** https://sainathtony.github.io/my-portfolio/
 
-Currently, two official plugins are available:
+A single-page portfolio for a senior full-stack engineer who builds AI into production systems. It is designed as a **lab notebook**: warm paper, ink, a vermilion pen and fountain-pen blue, hand-drawn marks, and one real 3D moment, an agent spec that folds itself into a paper plane.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## What's on the page
 
-## Expanding the ESLint configuration
+| Section | What it shows |
+|---|---|
+| Hero | Headline, a receipt of proof points that prints line by line, and a "30-second version" card for recruiters |
+| 01 · AI work | The pattern I build (people → agent → MCP → real systems), with ink "tool calls" travelling the diagram |
+| 02 · AI, on a budget | Six habits for spending fewer tokens, each tied to the project it comes from, with an animated fig. of where tokens *don't* go |
+| 03 · Work | Case studies (problem → built → outcome) for Fast GiG, MuMR, Rankek, Canva × Amazon Nova and an open-source CLI |
+| 04 · Changelog | Before → after fixes on systems I was responsible for, struck through and corrected in pen |
+| 05–08 | Experience, toolbox (hover a skill to see where I used it), about, contact |
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+Every claim traces to the résumé or to the codebase it came from; sources are noted next to each fact in [`src/data/portfolioData.ts`](src/data/portfolioData.ts).
 
-```js
-export default tseslint.config([
-  globalIgnores(["dist"]),
-  {
-    files: ["**/*.{ts,tsx}"],
-    extends: [
-      // Other configs...
+## How it's built
 
-      // Remove tseslint.configs.recommended and replace with this
-      ...tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      ...tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      ...tseslint.configs.stylisticTypeChecked,
+- **React 19 + TypeScript + Vite**, styled with **Tailwind CSS 3** on CSS-variable design tokens.
+- **Prerendered for SEO.** `src/entry-server.tsx` is rendered at build time and injected into `dist/index.html`, and the client hydrates it. Components are SSR-safe: no `window` during render, same markup on server and first client pass.
+- **Hand-drawn, not hand-made.** `src/lib/sketch.ts` generates seeded wobbly lines, boxes, ellipses and arrows, so every mark is deterministic yet never clip-art identical. Marks measure their own box and draw in real pixels.
+- **One 3D moment, kept off the critical path.** The hero paper plane is plain three.js, lazy-loaded after idle. A dense sheet mesh is folded by rigid rotations about crease axes, and the spec text is painted onto a canvas texture. Rendering pauses off-screen.
+- **Motion with manners.** All DOM animation is framer-motion. Loops (diagram packets, the token funnel) only run while on screen and write positions straight to the DOM, so they never re-render React. Everything is static under `prefers-reduced-motion`.
+- **No dark mode, on purpose.** Paper is the identity.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ["./tsconfig.node.json", "./tsconfig.app.json"],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-]);
-```
+## Commands
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from "eslint-plugin-react-x";
-import reactDom from "eslint-plugin-react-dom";
-
-export default tseslint.config([
-  globalIgnores(["dist"]),
-  {
-    files: ["**/*.{ts,tsx}"],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs["recommended-typescript"],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ["./tsconfig.node.json", "./tsconfig.app.json"],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-]);
+```bash
+yarn dev       # dev server
+yarn build     # tsc + client build + SSR build + prerender
+yarn preview   # serve the production build
+yarn lint      # eslint --fix
+yarn deploy    # build + publish dist/ to gh-pages
 ```

@@ -52,7 +52,7 @@ export default function About() {
           </Reveal>
 
           <div>
-            <SectionHeader id="about-title" index="05" label="About" title="Hi, I'm Sainath Bottupally." />
+            <SectionHeader id="about-title" index="07" label="About" title="Hi, I'm Sainath Bottupally." />
             <Reveal>
               <div className="max-w-prose space-y-5 text-[18px] leading-relaxed md:text-[19px]">
                 {about.paragraphs.map((p) => (

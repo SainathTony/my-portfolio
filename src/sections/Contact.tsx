@@ -80,12 +80,37 @@ function Envelope() {
   );
 }
 
+/** A tiny folded plane that leaves the button when the email is copied — the hero's plane, posted. */
+function PostedPlane() {
+  return (
+    <motion.svg
+      aria-hidden
+      viewBox="0 0 24 16"
+      className="pointer-events-none absolute left-1/2 top-0 h-4 w-6 overflow-visible"
+      initial={{ x: -12, y: 0, rotate: -8, opacity: 0 }}
+      animate={{
+        x: [-12, 30, 120, 260],
+        y: [0, -26, -70, -150],
+        rotate: [-8, -18, -24, -30],
+        opacity: [0, 1, 1, 0],
+      }}
+      transition={{ duration: 1.3, ease: [0.3, 0, 0.6, 1], times: [0, 0.2, 0.55, 1] }}
+    >
+      <path d="M1 9 L23 1 L8 15 Z" fill="var(--paper-raised)" stroke="var(--ink)" strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M23 1 L10 10 L8 15" fill="none" stroke="var(--ink)" strokeWidth="1.1" strokeLinejoin="round" />
+    </motion.svg>
+  );
+}
+
 function CopyEmail() {
+  const reduce = useReducedMotion();
   const [copied, setCopied] = useState(false);
+  const [flights, setFlights] = useState(0);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(person.email);
       setCopied(true);
+      setFlights((n) => n + 1);
       window.setTimeout(() => setCopied(false), 2200);
     } catch {
       window.location.href = `mailto:${person.email}`;
@@ -93,6 +118,7 @@ function CopyEmail() {
   };
   return (
     <span className="relative inline-flex items-center">
+      {!reduce && flights > 0 && <PostedPlane key={flights} />}
       <button type="button" onClick={copy} className="btn-paper min-h-[40px] px-3" aria-live="polite">
         {copied ? "Copied" : "Copy"}
       </button>
@@ -122,7 +148,7 @@ export default function Contact() {
           <div>
             <Reveal>
               <p className="label mb-4 flex items-center gap-3">
-                <span className="text-vermilion">06</span>
+                <span className="text-vermilion">08</span>
                 <span aria-hidden className="h-px w-8 bg-ink/30" />
                 <span>Contact</span>
               </p>
@@ -166,7 +192,9 @@ export default function Contact() {
                   </a>
                 </li>
               </ul>
-              <p className="label mt-6 normal-case tracking-[0.02em]">{person.location}</p>
+              <p className="label mt-6 normal-case tracking-[0.02em]">
+                {person.location} · {person.openTo.toLowerCase()}
+              </p>
             </Reveal>
           </div>
 
