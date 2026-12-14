@@ -1,9 +1,9 @@
 /*
  * Interactive paper: a tilt that follows the cursor (with a specular sheen),
- * a native <dialog> that unfolds like a letter, and a scrolling paper ribbon.
+ * and a native <dialog> that unfolds like a letter.
  */
 import { useReducedMotion } from "framer-motion";
-import { useEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, type PointerEvent, type ReactNode } from "react";
 import { getLenis } from "../../lib/motion";
 import { paperVars, type Hue } from "../../lib/palette";
 
@@ -13,7 +13,15 @@ import { paperVars, type Hue } from "../../lib/palette";
  * Tilts toward the cursor and lifts a little. Writes CSS variables straight to the
  * element (--rx, --ry, and --sx/--sy/--sheen for a `.sheen` child), so it never re-renders.
  */
-export function Tilt({ children, className = "", max = 7 }: { children: ReactNode; className?: string; max?: number }) {
+export function Tilt({
+  children,
+  className = "",
+  max = 7,
+}: {
+  children: ReactNode;
+  className?: string;
+  max?: number;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
   const set = (k: string, v: string) => ref.current?.style.setProperty(k, v);
@@ -36,7 +44,12 @@ export function Tilt({ children, className = "", max = 7 }: { children: ReactNod
     set("--lift", "0");
   };
   return (
-    <div ref={ref} onPointerMove={onMove} onPointerLeave={onLeave} className={`tilt ${className}`}>
+    <div
+      ref={ref}
+      onPointerMove={onMove}
+      onPointerLeave={onLeave}
+      className={`tilt ${className}`}
+    >
       {children}
     </div>
   );
@@ -86,8 +99,15 @@ export function FoldDialog({
       onClick={(e) => e.target === e.currentTarget && onClose()}
       data-lenis-prevent
     >
-      <div className="fold-sheet relative max-h-[88svh] overflow-y-auto rounded-[22px] bg-washi shadow-lifted" data-lenis-prevent>
-        <div aria-hidden className="paper h-3 rounded-t-[22px]" style={paperVars(hue)} />
+      <div
+        className="fold-sheet relative max-h-[88svh] overflow-y-auto rounded-[22px] bg-washi shadow-lifted"
+        data-lenis-prevent
+      >
+        <div
+          aria-hidden
+          className="paper h-3 rounded-t-[22px]"
+          style={paperVars(hue)}
+        />
         <button
           type="button"
           onClick={onClose}
@@ -99,52 +119,5 @@ export function FoldDialog({
         {children}
       </div>
     </dialog>
-  );
-}
-
-/* ------------------------------------------------------------------ Ribbon */
-
-/** A strip of paper with words running along it. Decorative: the same words are on the page as text. */
-export function Ribbon({
-  items,
-  hue,
-  rotate = -2,
-  reverse = false,
-  dur = 50,
-  className = "",
-  tone = "ink",
-}: {
-  items: string[];
-  hue: Hue;
-  rotate?: number;
-  reverse?: boolean;
-  dur?: number;
-  className?: string;
-  tone?: "ink" | "cream";
-}) {
-  const row = [...items, ...items];
-  return (
-    <div aria-hidden className={`relative -mx-[6vw] ${className}`} style={{ transform: `rotate(${rotate}deg)` }}>
-      <div className="paper-flat overflow-hidden py-3 shadow-lifted md:py-4" style={paperVars(hue)}>
-        <div
-          className={`${reverse ? "marquee-rev" : "marquee"} flex w-max whitespace-nowrap`}
-          style={{ "--dur": `${dur}s` } as CSSProperties}
-        >
-          {row.map((t, i) => (
-            <span
-              key={i}
-              className={`flex items-center gap-6 pr-6 font-display text-[20px] font-[600] tracking-[-0.01em] md:text-[26px] ${
-                tone === "cream" ? "text-cream" : "text-ink"
-              }`}
-            >
-              {t}
-              <svg viewBox="0 0 20 20" className="h-4 w-4 opacity-70" aria-hidden>
-                <path d="M10 0 L13 7 L20 10 L13 13 L10 20 L7 13 L0 10 L7 7 Z" fill="currentColor" />
-              </svg>
-            </span>
-          ))}
-        </div>
-      </div>
-    </div>
   );
 }

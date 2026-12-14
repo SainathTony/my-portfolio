@@ -123,50 +123,118 @@
    */
   .stage-night {
     background:
-      radial-gradient(60% 50% at 78% 26%, rgba(107, 67, 232, 0.55), transparent 70%),
-      radial-gradient(40% 30% at 6% 70%, rgba(255, 107, 74, 0.3), transparent 70%),
-      radial-gradient(34% 28% at 96% 68%, rgba(47, 209, 174, 0.18), transparent 70%),
+      radial-gradient(
+        60% 50% at 78% 26%,
+        rgba(107, 67, 232, 0.55),
+        transparent 70%
+      ),
+      radial-gradient(
+        40% 30% at 6% 70%,
+        rgba(255, 107, 74, 0.3),
+        transparent 70%
+      ),
+      radial-gradient(
+        34% 28% at 96% 68%,
+        rgba(47, 209, 174, 0.18),
+        transparent 70%
+      ),
       linear-gradient(180deg, #090a22 0%, #14133d 100%);
     color: var(--cream);
   }
   .stage-twilight {
     background:
-      radial-gradient(46% 26% at 12% 30%, rgba(91, 140, 255, 0.26), transparent 70%),
-      radial-gradient(50% 30% at 90% 64%, rgba(255, 95, 162, 0.2), transparent 70%),
+      radial-gradient(
+        46% 26% at 12% 30%,
+        rgba(91, 140, 255, 0.26),
+        transparent 70%
+      ),
+      radial-gradient(
+        50% 30% at 90% 64%,
+        rgba(255, 95, 162, 0.2),
+        transparent 70%
+      ),
       linear-gradient(180deg, #14133d 0%, #1d1650 70%, #2a1a55 100%);
     color: var(--cream);
   }
   .stage-dawn {
     background:
-      radial-gradient(42% 26% at 4% 38%, rgba(255, 194, 61, 0.2), transparent 70%),
-      radial-gradient(38% 24% at 98% 30%, rgba(255, 95, 162, 0.13), transparent 70%),
-      radial-gradient(40% 24% at 70% 70%, rgba(47, 209, 174, 0.11), transparent 70%),
+      radial-gradient(
+        42% 26% at 4% 38%,
+        rgba(255, 194, 61, 0.2),
+        transparent 70%
+      ),
+      radial-gradient(
+        38% 24% at 98% 30%,
+        rgba(255, 95, 162, 0.13),
+        transparent 70%
+      ),
+      radial-gradient(
+        40% 24% at 70% 70%,
+        rgba(47, 209, 174, 0.11),
+        transparent 70%
+      ),
       var(--washi);
   }
   .stage-day {
     background:
-      radial-gradient(36% 22% at 100% 30%, rgba(91, 140, 255, 0.1), transparent 70%),
-      radial-gradient(36% 22% at 0% 66%, rgba(255, 107, 74, 0.08), transparent 70%),
+      radial-gradient(
+        36% 22% at 100% 30%,
+        rgba(91, 140, 255, 0.1),
+        transparent 70%
+      ),
+      radial-gradient(
+        36% 22% at 0% 66%,
+        rgba(255, 107, 74, 0.08),
+        transparent 70%
+      ),
       var(--washi);
   }
   .stage-mint {
     background:
-      radial-gradient(40% 26% at 0% 36%, rgba(47, 209, 174, 0.16), transparent 70%),
-      radial-gradient(40% 26% at 100% 68%, rgba(160, 123, 255, 0.14), transparent 70%),
+      radial-gradient(
+        40% 26% at 0% 36%,
+        rgba(47, 209, 174, 0.16),
+        transparent 70%
+      ),
+      radial-gradient(
+        40% 26% at 100% 68%,
+        rgba(160, 123, 255, 0.14),
+        transparent 70%
+      ),
       var(--washi);
   }
   .stage-dusk {
     background:
-      radial-gradient(46% 30% at 88% 38%, rgba(255, 95, 162, 0.28), transparent 70%),
-      radial-gradient(46% 30% at 8% 68%, rgba(91, 140, 255, 0.24), transparent 70%),
+      radial-gradient(
+        46% 30% at 88% 38%,
+        rgba(255, 95, 162, 0.28),
+        transparent 70%
+      ),
+      radial-gradient(
+        46% 30% at 8% 68%,
+        rgba(91, 140, 255, 0.24),
+        transparent 70%
+      ),
       linear-gradient(180deg, #1a1440 0%, #23174a 100%);
     color: var(--cream);
   }
   .stage-sunset {
     background:
-      radial-gradient(52% 34% at 50% 68%, rgba(255, 107, 74, 0.5), transparent 70%),
-      radial-gradient(38% 28% at 92% 58%, rgba(255, 194, 61, 0.3), transparent 70%),
-      radial-gradient(38% 28% at 4% 52%, rgba(217, 55, 117, 0.32), transparent 70%),
+      radial-gradient(
+        52% 34% at 50% 68%,
+        rgba(255, 107, 74, 0.5),
+        transparent 70%
+      ),
+      radial-gradient(
+        38% 28% at 92% 58%,
+        rgba(255, 194, 61, 0.3),
+        transparent 70%
+      ),
+      radial-gradient(
+        38% 28% at 4% 52%,
+        rgba(217, 55, 117, 0.32),
+        transparent 70%
+      ),
       linear-gradient(180deg, #0f0f30 0%, #231650 100%);
     color: var(--cream);
   }
@@ -200,12 +268,22 @@
         rgba(0, 0, 0, 0.06) 50.1%,
         rgba(0, 0, 0, 0.05) 100%
       ),
-      linear-gradient(150deg, var(--p-light) 0%, var(--p-base) 46%, var(--p-deep) 100%);
+      linear-gradient(
+        150deg,
+        var(--p-light) 0%,
+        var(--p-base) 46%,
+        var(--p-deep) 100%
+      );
   }
   .paper-flat {
     position: relative;
     isolation: isolate;
-    background: linear-gradient(150deg, var(--p-light) 0%, var(--p-base) 55%, var(--p-deep) 120%);
+    background: linear-gradient(
+      150deg,
+      var(--p-light) 0%,
+      var(--p-base) 55%,
+      var(--p-deep) 120%
+    );
   }
 
   /* Folded-down corner. --behind is whatever the card sits on. */
@@ -218,20 +296,31 @@
     width: var(--ear, 30px);
     height: var(--ear, 30px);
     background:
-      linear-gradient(to bottom left, var(--behind, var(--washi)) 50%, transparent 50%),
       linear-gradient(
-        to top right,
-        rgba(0, 0, 0, 0.22) 0%,
-        transparent 38%
+        to bottom left,
+        var(--behind, var(--washi)) 50%,
+        transparent 50%
       ),
-      linear-gradient(to bottom left, transparent 50%, #fffaf2 50%, var(--p-light, #fff) 100%);
+      linear-gradient(to top right, rgba(0, 0, 0, 0.22) 0%, transparent 38%),
+      linear-gradient(
+        to bottom left,
+        transparent 50%,
+        #fffaf2 50%,
+        var(--p-light, #fff) 100%
+      );
     border-top-right-radius: inherit;
     pointer-events: none;
   }
 
   /* Folded corner on any background: the corner is cut away and the flap drawn inside. */
   .dogear-cut {
-    clip-path: polygon(0 0, calc(100% - var(--ear, 30px)) 0, 100% var(--ear, 30px), 100% 100%, 0 100%);
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--ear, 30px)) 0,
+      100% var(--ear, 30px),
+      100% 100%,
+      0 100%
+    );
   }
   .dogear-cut::before {
     content: "";
@@ -243,7 +332,12 @@
     height: var(--ear, 30px);
     background:
       linear-gradient(to top right, rgba(0, 0, 0, 0.18), transparent 45%),
-      linear-gradient(to bottom left, transparent 50%, #fffaf2 50%, var(--p-light, #fff) 100%);
+      linear-gradient(
+        to bottom left,
+        transparent 50%,
+        #fffaf2 50%,
+        var(--p-light, #fff) 100%
+      );
     pointer-events: none;
   }
 
@@ -267,15 +361,21 @@
 
   /* Cursor tilt (see <Tilt>): variables are written by JS, the easing smooths them */
   .tilt {
-    transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))
-      translateY(calc(var(--lift, 0) * -4px));
+    transform: perspective(1000px) rotateX(var(--rx, 0deg))
+      rotateY(var(--ry, 0deg)) translateY(calc(var(--lift, 0) * -4px));
     transition: transform 450ms var(--ease-fold);
     transform-style: preserve-3d;
   }
 
   /* Gradient ink for headline words */
   .ink-sunrise {
-    background: linear-gradient(100deg, #ffd166 0%, #ff8a5b 38%, #ff5fa2 72%, #b388ff 100%);
+    background: linear-gradient(
+      100deg,
+      #ffd166 0%,
+      #ff8a5b 38%,
+      #ff5fa2 72%,
+      #b388ff 100%
+    );
     background-size: 200% 100%;
     -webkit-background-clip: text;
     background-clip: text;
@@ -334,6 +434,23 @@
     }
   }
 
+  /*
+   * Garland figure turning on its thread (see <Garland>): the back face is the white
+   * reverse of the paper, mirrored, as it would be seen from behind.
+   */
+  .garland-turn {
+    transform-style: preserve-3d;
+    /* ease-in-out, so the back stays in view for a beat mid-turn */
+    transition: transform 1300ms cubic-bezier(0.45, 0, 0.25, 1);
+  }
+  .garland-face {
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .garland-back {
+    transform: rotateY(180deg) scaleX(-1);
+  }
+
   /* Flip card: two faces, one turn. Toggle .is-flipped (or hover/focus where marked). */
   .flip {
     perspective: 1200px;
@@ -368,7 +485,10 @@
 
   /* Pen strike-through, drawn across wrapped lines by toggling .is-on */
   .strike {
-    background-image: linear-gradient(var(--strike, #e0412c), var(--strike, #e0412c));
+    background-image: linear-gradient(
+      var(--strike, #e0412c),
+      var(--strike, #e0412c)
+    );
     background-repeat: no-repeat;
     background-size: 0% 2px;
     background-position: 0 58%;
@@ -477,24 +597,13 @@
     transform: translate3d(0, 0, 0) rotate(var(--r0, 0deg));
   }
   50% {
-    transform: translate3d(var(--dx, 10px), var(--dy, -16px), 0) rotate(var(--r1, 5deg));
+    transform: translate3d(var(--dx, 10px), var(--dy, -16px), 0)
+      rotate(var(--r1, 5deg));
   }
 }
 .drift {
   animation: drift var(--dur, 9s) ease-in-out infinite;
   animation-delay: var(--delay, 0s);
-}
-
-@keyframes marquee {
-  to {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-.marquee {
-  animation: marquee var(--dur, 40s) linear infinite;
-}
-.marquee-rev {
-  animation: marquee var(--dur, 40s) linear infinite reverse;
 }
 
 @keyframes ping-soft {
@@ -548,7 +657,11 @@
 
 /* Mouse parallax: a layer moves by --d px per unit of pointer offset (--mx / --my in −1…1). */
 .depth {
-  transform: translate3d(calc(var(--mx, 0) * var(--d, 0) * 1px), calc(var(--my, 0) * var(--d, 0) * 1px), 0);
+  transform: translate3d(
+    calc(var(--mx, 0) * var(--d, 0) * 1px),
+    calc(var(--my, 0) * var(--d, 0) * 1px),
+    0
+  );
   will-change: transform;
 }
 
@@ -556,6 +669,7 @@
   .fold-panel,
   .fold-panel > div > *,
   .flip-inner,
+  .garland-turn,
   .strike {
     transition: none;
   }

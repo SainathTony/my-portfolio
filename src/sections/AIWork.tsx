@@ -6,7 +6,7 @@ import { PAPER, paperVars, shade, type Hue } from "../lib/palette";
 import { DrawPath } from "../components/ink";
 import { useSafeId } from "../lib/useSafeId";
 import { Origami, type FigureName } from "../components/origami/Figure";
-import { Ribbon } from "../components/origami/Paper";
+import { Garland, type GarlandItem } from "../components/origami/Garland";
 import { Section, SectionHead } from "../components/origami/Section";
 import { Shards } from "../components/origami/Scenery";
 
@@ -26,13 +26,23 @@ const NODE: Record<NodeId, { title: string; note: string; hue: Hue }> = {
   agent: { title: "LLM agent", note: "plans, calls tools", hue: "violet" },
   mcp: { title: "MCP server", note: "context + actions", hue: "coral" },
   data: { title: "Internal data", note: "spread across apps", hue: "jade" },
-  workflows: { title: "Admin workflows", note: "repetitive ops tasks", hue: "azure" },
+  workflows: {
+    title: "Admin workflows",
+    note: "repetitive ops tasks",
+    hue: "azure",
+  },
   services: { title: "Product services", note: "its own APIs", hue: "magenta" },
 };
 
 const LAYOUTS: Record<
   "wide" | "tall",
-  { view: [number, number]; boxes: Record<NodeId, Box>; edges: Edge[]; mine: [number, number, string]; returnLabel: [number, number, number] }
+  {
+    view: [number, number];
+    boxes: Record<NodeId, Box>;
+    edges: Edge[];
+    mine: [number, number, string];
+    returnLabel: [number, number, number];
+  }
 > = {
   wide: {
     view: [640, 410],
@@ -45,12 +55,39 @@ const LAYOUTS: Record<
       services: [470, 318, 160, 66],
     },
     edges: [
-      { from: [190, 83], to: [246, 83], bend: -0.12, label: ["asks", 200, 70], link: ["people", "agent"] },
-      { from: [330, 126], to: [330, 214], bend: 0.12, label: ["tool calls", 342, 176], link: ["agent", "mcp"] },
+      {
+        from: [190, 83],
+        to: [246, 83],
+        bend: -0.12,
+        label: ["asks", 200, 70],
+        link: ["people", "agent"],
+      },
+      {
+        from: [330, 126],
+        to: [330, 214],
+        bend: 0.12,
+        label: ["tool calls", 342, 176],
+        link: ["agent", "mcp"],
+      },
       { from: [412, 248], to: [464, 172], bend: -0.12, link: ["mcp", "data"] },
-      { from: [412, 264], to: [464, 260], bend: 0.05, link: ["mcp", "workflows"] },
-      { from: [412, 284], to: [464, 350], bend: 0.12, link: ["mcp", "services"] },
-      { from: [258, 126], to: [112, 128], bend: -0.35, link: ["agent", "people"] },
+      {
+        from: [412, 264],
+        to: [464, 260],
+        bend: 0.05,
+        link: ["mcp", "workflows"],
+      },
+      {
+        from: [412, 284],
+        to: [464, 350],
+        bend: 0.12,
+        link: ["mcp", "services"],
+      },
+      {
+        from: [258, 126],
+        to: [112, 128],
+        bend: -0.35,
+        link: ["agent", "people"],
+      },
     ],
     mine: [70, 272, "the part I build →"],
     returnLabel: [150, 182, -4],
@@ -66,11 +103,33 @@ const LAYOUTS: Record<
       services: [91, 550, 158, 62],
     },
     edges: [
-      { from: [178, 90], to: [178, 144], bend: 0.1, label: ["asks", 190, 124], link: ["people", "agent"] },
-      { from: [178, 222], to: [178, 286], bend: -0.1, label: ["tool calls", 190, 260], link: ["agent", "mcp"] },
+      {
+        from: [178, 90],
+        to: [178, 144],
+        bend: 0.1,
+        label: ["asks", 190, 124],
+        link: ["people", "agent"],
+      },
+      {
+        from: [178, 222],
+        to: [178, 286],
+        bend: -0.1,
+        label: ["tool calls", 190, 260],
+        link: ["agent", "mcp"],
+      },
       { from: [140, 372], to: [92, 446], bend: -0.1, link: ["mcp", "data"] },
-      { from: [214, 372], to: [252, 446], bend: 0.1, link: ["mcp", "workflows"] },
-      { from: [170, 372], to: [170, 544], bend: 0.04, link: ["mcp", "services"] },
+      {
+        from: [214, 372],
+        to: [252, 446],
+        bend: 0.1,
+        link: ["mcp", "workflows"],
+      },
+      {
+        from: [170, 372],
+        to: [170, 544],
+        bend: 0.04,
+        link: ["mcp", "services"],
+      },
       { from: [82, 196], to: [82, 58], bend: -0.3, link: ["agent", "people"] },
     ],
     mine: [262, 334, "← I build"],
@@ -79,7 +138,11 @@ const LAYOUTS: Record<
 };
 
 /** A smooth curve between two points, bent by `bend` × its length, plus the heading at its end. */
-function curve([x1, y1]: [number, number], [x2, y2]: [number, number], bend: number) {
+function curve(
+  [x1, y1]: [number, number],
+  [x2, y2]: [number, number],
+  bend: number,
+) {
   const len = Math.hypot(x2 - x1, y2 - y1) || 1;
   const nx = -(y2 - y1) / len;
   const ny = (x2 - x1) / len;
@@ -88,12 +151,21 @@ function curve([x1, y1]: [number, number], [x2, y2]: [number, number], bend: num
   const a = Math.atan2(y2 - cy, x2 - cx);
   const head = [
     [x2, y2],
-    [x2 - 9 * Math.cos(a) + 4.5 * Math.sin(a), y2 - 9 * Math.sin(a) - 4.5 * Math.cos(a)],
-    [x2 - 9 * Math.cos(a) - 4.5 * Math.sin(a), y2 - 9 * Math.sin(a) + 4.5 * Math.cos(a)],
+    [
+      x2 - 9 * Math.cos(a) + 4.5 * Math.sin(a),
+      y2 - 9 * Math.sin(a) - 4.5 * Math.cos(a),
+    ],
+    [
+      x2 - 9 * Math.cos(a) - 4.5 * Math.sin(a),
+      y2 - 9 * Math.sin(a) + 4.5 * Math.cos(a),
+    ],
   ]
     .map((p) => p.map((v) => v.toFixed(1)).join(","))
     .join(" ");
-  return { d: `M${x1} ${y1} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x2} ${y2}`, head };
+  return {
+    d: `M${x1} ${y1} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x2} ${y2}`,
+    head,
+  };
 }
 
 /* -------------------------------- packets -------------------------------- */
@@ -113,7 +185,19 @@ const PACKET_CYCLE = 4.4;
  * A tiny paper plane that flies one edge on a loop while the diagram is on screen.
  * Position and heading are written straight to the DOM, so the loop never re-renders React.
  */
-function Packet({ d, timing, running, dim, hue }: { d: string; timing: [number, number]; running: boolean; dim: boolean; hue: Hue }) {
+function Packet({
+  d,
+  timing,
+  running,
+  dim,
+  hue,
+}: {
+  d: string;
+  timing: [number, number];
+  running: boolean;
+  dim: boolean;
+  hue: Hue;
+}) {
   const pathRef = useRef<SVGPathElement>(null);
   const planeRef = useRef<SVGGElement>(null);
 
@@ -134,7 +218,10 @@ function Packet({ d, timing, running, dim, hue }: { d: string; timing: [number, 
         const p = path.getPointAtLength(at);
         const q = path.getPointAtLength(Math.min(len, at + 1));
         const angle = (Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI;
-        plane.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${angle.toFixed(1)})`);
+        plane.setAttribute(
+          "transform",
+          `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${angle.toFixed(1)})`,
+        );
         plane.style.opacity = t > 0.001 && t < 0.999 ? "1" : "0";
       },
     });
@@ -145,7 +232,10 @@ function Packet({ d, timing, running, dim, hue }: { d: string; timing: [number, 
   }, [running, timing]);
 
   return (
-    <g style={{ opacity: dim ? 0.15 : 1, transition: "opacity 200ms ease" }} aria-hidden>
+    <g
+      style={{ opacity: dim ? 0.15 : 1, transition: "opacity 200ms ease" }}
+      aria-hidden
+    >
       <path ref={pathRef} d={d} fill="none" stroke="none" />
       <g ref={planeRef} style={{ opacity: 0 }}>
         <polygon points="8,0 -6,-5 -3,0" fill={PAPER[hue].light} />
@@ -157,7 +247,15 @@ function Packet({ d, timing, running, dim, hue }: { d: string; timing: [number, 
 
 /* ------------------------------- the diagram ------------------------------- */
 
-function Diagram({ layout, active, onHover }: { layout: "wide" | "tall"; active: Set<string>; onHover: (node: NodeId | null) => void }) {
+function Diagram({
+  layout,
+  active,
+  onHover,
+}: {
+  layout: "wide" | "tall";
+  active: Set<string>;
+  onHover: (node: NodeId | null) => void;
+}) {
   const L = LAYOUTS[layout];
   const id = useSafeId();
   const reduce = useReducedMotion();
@@ -201,8 +299,22 @@ function Diagram({ layout, active, onHover }: { layout: "wide" | "tall"; active:
           const back = i === curves.length - 1;
           return (
             <g key={i} strokeOpacity={0.4}>
-              <DrawPath d={c.d} delay={0.4 + i * 0.12} duration={0.6} strokeWidth={1.4} dashed={back} />
-              {running && !back && <path d={c.d} fill="none" strokeWidth={1.6} strokeOpacity={0.55} className="dash-flow" />}
+              <DrawPath
+                d={c.d}
+                delay={0.4 + i * 0.12}
+                duration={0.6}
+                strokeWidth={1.4}
+                dashed={back}
+              />
+              {running && !back && (
+                <path
+                  d={c.d}
+                  fill="none"
+                  strokeWidth={1.6}
+                  strokeOpacity={0.55}
+                  className="dash-flow"
+                />
+              )}
               <motion.polygon
                 points={c.head}
                 fill="currentColor"
@@ -219,7 +331,14 @@ function Diagram({ layout, active, onHover }: { layout: "wide" | "tall"; active:
         {L.edges.map(
           (e, i) =>
             e.label && (
-              <text key={i} x={e.label[1]} y={e.label[2]} className="fill-cream-muted" style={{ font: '500 11.5px "IBM Plex Mono", monospace' }} stroke="none">
+              <text
+                key={i}
+                x={e.label[1]}
+                y={e.label[2]}
+                className="fill-cream-muted"
+                style={{ font: '500 11.5px "IBM Plex Mono", monospace' }}
+                stroke="none"
+              >
                 {e.label[0]}
               </text>
             ),
@@ -247,10 +366,21 @@ function Diagram({ layout, active, onHover }: { layout: "wide" | "tall"; active:
             onMouseLeave={() => onHover(null)}
             className="cursor-default"
             style={{ originX: 0.5, originY: 0 }}
-            initial={reduce ? { opacity: 0 } : { opacity: 0, rotateX: -80, y: -8 }}
+            initial={
+              reduce ? { opacity: 0 } : { opacity: 0, rotateX: -80, y: -8 }
+            }
             whileInView={{ opacity: 1, rotateX: 0, y: 0 }}
             viewport={{ once: true, amount: 0.3 }}
-            transition={reduce ? { duration: 0.2 } : { type: "spring", stiffness: 110, damping: 14, delay: 0.1 + i * 0.09 }}
+            transition={
+              reduce
+                ? { duration: 0.2 }
+                : {
+                    type: "spring",
+                    stiffness: 110,
+                    damping: 14,
+                    delay: 0.1 + i * 0.09,
+                  }
+            }
           >
             {(on || isMcp) && (
               <rect
@@ -272,14 +402,37 @@ function Diagram({ layout, active, onHover }: { layout: "wide" | "tall"; active:
               strokeWidth={on ? 2 : 0.8}
             />
             {/* crease */}
-            <path d={`M${x + w * 0.62} ${y} L${x + w * 0.38} ${y + h}`} stroke="rgba(255,255,255,.35)" strokeWidth={1} />
-            <path d={`M${x + w * 0.38} ${y + h} L${x + w * 0.62} ${y} L${x + w - ear} ${y} L${x + w} ${y + ear} L${x + w} ${y + h - 12} Q${x + w} ${y + h} ${x + w - 12} ${y + h} Z`} fill="rgba(0,0,0,.08)" />
+            <path
+              d={`M${x + w * 0.62} ${y} L${x + w * 0.38} ${y + h}`}
+              stroke="rgba(255,255,255,.35)"
+              strokeWidth={1}
+            />
+            <path
+              d={`M${x + w * 0.38} ${y + h} L${x + w * 0.62} ${y} L${x + w - ear} ${y} L${x + w} ${y + ear} L${x + w} ${y + h - 12} Q${x + w} ${y + h} ${x + w - 12} ${y + h} Z`}
+              fill="rgba(0,0,0,.08)"
+            />
             {/* folded corner */}
-            <path d={`M${x + w - ear} ${y} L${x + w - ear} ${y + ear} L${x + w} ${y + ear} Z`} fill="#fff8ee" opacity={0.9} />
-            <text x={x + 14} y={y + h / 2 - 3} className="fill-ink" style={{ font: '600 15.5px "IBM Plex Sans", sans-serif' }}>
+            <path
+              d={`M${x + w - ear} ${y} L${x + w - ear} ${y + ear} L${x + w} ${y + ear} Z`}
+              fill="#fff8ee"
+              opacity={0.9}
+            />
+            <text
+              x={x + 14}
+              y={y + h / 2 - 3}
+              className="fill-ink"
+              style={{ font: '600 15.5px "IBM Plex Sans", sans-serif' }}
+            >
               {NODE[n].title}
             </text>
-            <text x={x + 14} y={y + h / 2 + 16} style={{ font: '400 12.5px "IBM Plex Sans", sans-serif', fill: "rgba(23,21,46,.72)" }}>
+            <text
+              x={x + 14}
+              y={y + h / 2 + 16}
+              style={{
+                font: '400 12.5px "IBM Plex Sans", sans-serif',
+                fill: "rgba(23,21,46,.72)",
+              }}
+            >
               {NODE[n].note}
             </text>
           </motion.g>
@@ -322,10 +475,21 @@ const CARD_LOOK: Record<AINote["id"], { figure: FigureName; hues: Hue[] }> = {
   mcp: { figure: "cube", hues: ["coral", "saffron"] },
   translation: { figure: "envelope", hues: ["jade", "azure"] },
   agents: { figure: "crane", hues: ["violet", "magenta"] },
-  product: { figure: "pinwheel", hues: ["magenta", "saffron", "azure", "jade"] },
+  product: {
+    figure: "pinwheel",
+    hues: ["magenta", "saffron", "azure", "jade"],
+  },
 };
 
-function Card({ note, on, onHover }: { note: AINote; on: boolean; onHover: (id: AINote["id"] | null) => void }) {
+function Card({
+  note,
+  on,
+  onHover,
+}: {
+  note: AINote;
+  on: boolean;
+  onHover: (id: AINote["id"] | null) => void;
+}) {
   const [open, setOpen] = useState(false);
   const look = CARD_LOOK[note.id];
   const panel = `ai-more-${note.id}`;
@@ -340,13 +504,26 @@ function Card({ note, on, onHover }: { note: AINote; on: boolean; onHover: (id: 
       }`}
     >
       <div className="flex items-start gap-4">
-        <Origami name={look.figure} hues={look.hues} className="mt-1 h-12 w-12 shrink-0" assemble />
+        <Origami
+          name={look.figure}
+          hues={look.hues}
+          className="mt-1 h-12 w-12 shrink-0"
+          assemble
+        />
         <div className="min-w-0">
-          <h3 className="text-[22px] font-[600] leading-tight tracking-[-0.015em] text-cream">{note.title}</h3>
-          <p className="mt-1.5 text-[15.5px] leading-relaxed text-cream-muted">{note.short}</p>
+          <h3 className="text-[22px] font-[600] leading-tight tracking-[-0.015em] text-cream">
+            {note.title}
+          </h3>
+          <p className="mt-1.5 text-[15.5px] leading-relaxed text-cream-muted">
+            {note.short}
+          </p>
           <ul className="m-0 mt-3 flex list-none flex-wrap gap-2 p-0">
             {note.metrics.map((m) => (
-              <li key={m} className="paper-flat chip font-medium normal-case tracking-normal text-ink" style={paperVars(look.hues[0])}>
+              <li
+                key={m}
+                className="paper-flat chip font-medium normal-case tracking-normal text-ink"
+                style={paperVars(look.hues[0])}
+              >
                 {m}
               </li>
             ))}
@@ -359,13 +536,22 @@ function Card({ note, on, onHover }: { note: AINote; on: boolean; onHover: (id: 
             className="mt-3 inline-flex min-h-[32px] items-center gap-1.5 font-mono text-[12px] uppercase tracking-[0.08em] text-cream-muted transition-colors hover:text-cream"
           >
             {open ? "Fold it up" : "Unfold the detail"}
-            <span aria-hidden className={`inline-block transition-transform duration-300 ${open ? "rotate-180" : ""}`}>
+            <span
+              aria-hidden
+              className={`inline-block transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+            >
               ▾
             </span>
           </button>
-          <div id={panel} className={`fold-panel ${open ? "is-open" : ""}`} aria-hidden={!open}>
+          <div
+            id={panel}
+            className={`fold-panel ${open ? "is-open" : ""}`}
+            aria-hidden={!open}
+          >
             <div>
-              <p className="m-0 pt-2 text-[15px] leading-relaxed text-cream/85">{note.body}</p>
+              <p className="m-0 pt-2 text-[15px] leading-relaxed text-cream/85">
+                {note.body}
+              </p>
             </div>
           </div>
         </div>
@@ -376,41 +562,108 @@ function Card({ note, on, onHover }: { note: AINote; on: boolean; onHover: (id: 
 
 /* --------------------------------- section --------------------------------- */
 
-// The core stack, as it appears in the toolbox
-const STACK = ["TypeScript", "Node.js", "Java · Spring Boot", "React", "Kotlin", "AWS", "LLM agents", "MCP servers", "LangGraph", "PostgreSQL", "Redis", "Terraform"];
+// The core stack, as it appears in the toolbox, each folded as its own figure
+const STACK: GarlandItem[] = [
+  { name: "TypeScript", figure: "butterfly", hues: ["azure", "sky"] },
+  { name: "Node.js", figure: "hex", hues: ["jade", "leaf"] },
+  { name: "Java · Spring\u00a0Boot", figure: "cup", hues: ["coral", "leaf"] },
+  { name: "React", figure: "atom", hues: ["sky", "azure"] },
+  { name: "Kotlin", figure: "kite", hues: ["violet", "magenta", "saffron"] },
+  { name: "AWS", figure: "cloud", hues: ["saffron", "coral"] },
+  { name: "LLM agents", figure: "plane", hues: ["violet", "magenta"] },
+  {
+    name: "MCP servers",
+    figure: "pinwheel",
+    hues: ["coral", "saffron", "jade", "violet"],
+    spins: true,
+  },
+  { name: "LangGraph", figure: "star", hues: ["magenta"] },
+  { name: "PostgreSQL", figure: "elephant", hues: ["azure", "sky"] },
+  { name: "Redis", figure: "stack", hues: ["coral", "magenta"] },
+  { name: "Terraform", figure: "mountains", hues: ["violet", "azure"] },
+];
 
 export default function AIWork() {
   const [hoverNote, setHoverNote] = useState<AINote["id"] | null>(null);
   const [hoverNode, setHoverNode] = useState<NodeId | null>(null);
 
   const activeNodes = new Set<string>(
-    hoverNote ? aiNotes.find((n) => n.id === hoverNote)?.nodes ?? [] : hoverNode ? [hoverNode] : [],
+    hoverNote
+      ? (aiNotes.find((n) => n.id === hoverNote)?.nodes ?? [])
+      : hoverNode
+        ? [hoverNode]
+        : [],
   );
-  const noteOn = (n: AINote) => hoverNote === n.id || (!!hoverNode && n.nodes.includes(hoverNode));
+  const noteOn = (n: AINote) =>
+    hoverNote === n.id || (!!hoverNode && n.nodes.includes(hoverNode));
 
   return (
-    <Section id="ai" stage="twilight" labelledBy="ai-title" className="pb-24 md:pb-32">
-      {/* two paper strips crossing the seam between the hero and this section */}
-      <div className="relative -mt-10 mb-14 h-[150px] overflow-hidden md:mb-20 md:h-[190px]">
-        <Ribbon items={STACK} hue="saffron" rotate={2.2} reverse dur={70} className="absolute inset-x-0 top-[44px] opacity-90 md:top-[56px]" />
-        <Ribbon items={STACK} hue="coral" rotate={-2.4} dur={60} className="absolute inset-x-0 top-[40px] md:top-[52px]" />
+    <Section
+      id="ai"
+      stage="twilight"
+      labelledBy="ai-title"
+      className="pb-24 md:pb-32"
+    >
+      {/* the core stack, strung across the seam between the hero and this section */}
+      <div className="page relative -mt-2 mb-16 md:mb-24">
+        <Garland items={STACK} label="Core stack" />
+        <p className="label mt-7 text-right text-[10.5px] normal-case tracking-[0.04em] text-cream-faint">
+          fig. 1 — the core stack, one fold each
+          <span className="motion-reduce:hidden"> · give it a nudge</span>
+        </p>
       </div>
 
-      <Shards seed={21} count={7} hues={["violet", "azure"]} size={[80, 200]} blur={12} opacity={0.25} scroll={60} depth={-10} />
-      <Shards seed={27} count={6} hues={["coral", "magenta", "saffron"]} size={[16, 40]} scroll={150} depth={20} opacity={0.75} avoid={[200, 0, 1400, 1000]} />
+      <Shards
+        seed={21}
+        count={7}
+        hues={["violet", "azure"]}
+        size={[80, 200]}
+        blur={12}
+        opacity={0.25}
+        scroll={60}
+        depth={-10}
+      />
+      <Shards
+        seed={27}
+        count={6}
+        hues={["coral", "magenta", "saffron"]}
+        size={[16, 40]}
+        scroll={150}
+        depth={20}
+        opacity={0.75}
+        avoid={[200, 0, 1400, 1000]}
+      />
 
       <div className="page relative">
-        <SectionHead id="ai-title" index="01" label="AI work" title={aiIntro.title} lede={aiIntro.body} hue="violet" tone="dark" />
+        <SectionHead
+          id="ai-title"
+          index="01"
+          label="AI work"
+          title={aiIntro.title}
+          lede={aiIntro.body}
+          hue="violet"
+          tone="dark"
+        />
 
         <div className="grid gap-8 lg:grid-cols-[1.35fr_1fr] lg:gap-10">
           <div className="lg:sticky lg:top-24 lg:self-start">
             <div className="relative rounded-[28px] bg-white/[0.03] p-5 ring-1 ring-white/10 backdrop-blur-sm sm:p-8">
-              <p className="label mb-5 text-[11px] text-cream-faint">fig. 2 — the pattern I build (simplified)</p>
+              <p className="label mb-5 text-[11px] text-cream-faint">
+                fig. 2 — the pattern I build (simplified)
+              </p>
               <div className="hidden sm:block">
-                <Diagram layout="wide" active={activeNodes} onHover={setHoverNode} />
+                <Diagram
+                  layout="wide"
+                  active={activeNodes}
+                  onHover={setHoverNode}
+                />
               </div>
               <div className="mx-auto max-w-[360px] sm:hidden">
-                <Diagram layout="tall" active={activeNodes} onHover={setHoverNode} />
+                <Diagram
+                  layout="tall"
+                  active={activeNodes}
+                  onHover={setHoverNode}
+                />
               </div>
             </div>
           </div>
