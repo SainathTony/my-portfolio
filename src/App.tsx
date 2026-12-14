@@ -1,4 +1,5 @@
 import { MotionConfig } from "framer-motion";
+import { useSmoothScroll } from "./lib/motion";
 import Nav from "./components/Nav";
 import Hero from "./sections/Hero";
 import AIWork from "./sections/AIWork";
@@ -12,11 +13,12 @@ import Contact from "./sections/Contact";
 import Footer from "./sections/Footer";
 
 export default function App() {
+  useSmoothScroll();
   return (
     <MotionConfig reducedMotion="user">
       <a
         href="#ai"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:bg-paper-raised focus:px-4 focus:py-2 focus:shadow-sheet"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-washi focus:px-4 focus:py-2 focus:text-ink focus:shadow-lifted"
       >
         Skip to content
       </a>

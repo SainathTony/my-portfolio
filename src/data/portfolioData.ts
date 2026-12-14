@@ -2,6 +2,7 @@ import type {
   AINote,
   CaseStudy,
   Link,
+  ProjectTag,
   ProofPoint,
   Revision,
   Role,
@@ -14,6 +15,8 @@ import type {
  *   [résumé]  the résumé (Aug 2026)
  *   [repo]    verified in the codebase (path noted), Dec 2026
  * Change numbers here only — nothing else hard-codes facts.
+ * Short forms (short, tagline, headline, highlights) only condense the verified text next
+ * to them; they never add a claim. Keep them in step when the long text changes.
  *
  * Wording rules (agreed with Sainath):
  * - Fast GiG's MCP server and agent layer were TEAM work: use "on the team that built…".
@@ -43,23 +46,23 @@ export const hero = {
   headlineStart: "I build AI agents into products that",
   headlineCircled: "already have users",
   marginNote: "not demos.",
-  sub: "Six years of production engineering at ThoughtWorks and Everest Engineering. Lately: LLM pipelines, MCP tools and multi-agent workflows wired into real systems — with token budgets, tests and on-call habits attached.",
+  sub: "Six years of production engineering at ThoughtWorks and Everest Engineering — now wiring LLM pipelines, MCP tools and agents into real systems, on a token budget.",
 };
 
 export const proofPoints: ProofPoint[] = [
   // [résumé] team outcome
-  { value: "10+ hrs", label: "saved per engineer, per week, by the MCP server my team built" },
+  { value: "10+ hrs", label: "saved per engineer, per week, by the MCP server my team built", short: "saved per engineer, every week", tag: "Team MCP server" },
   // [résumé] team outcome
-  { value: "40%", label: "ops efficiency gain on Fast GiG from the team's AI automation + infra" },
+  { value: "40%", label: "ops efficiency gain on Fast GiG from the team's AI automation + infra", short: "ops efficiency on Fast GiG", tag: "Team AI + infra" },
   // [repo] fastroster-bootstrap/i18n/languages.js (EN, MS, TA, ZH); i18n used in auth, company_outlet,
   // cron, helper, job, attendance, timesheet, transaction + web; job-translation.js is his
-  { value: "4 langs", label: "across 6 services, via an LLM translation pipeline I owned" },
+  { value: "4 langs", label: "across 6 services, via an LLM translation pipeline I owned", short: "6 services, one LLM pipeline", tag: "I owned it" },
   // [repo] rankek-official-data/README.md: 15,492 + 10,759 + 2,443 + 280 = 28,974
-  { value: "~29k", label: "exam questions, built with LLM agents, on a product I build solo" },
+  { value: "~29k", label: "exam questions, built with LLM agents, on a product I build solo", short: "exam questions by LLM agents", tag: "Rankek · solo" },
   // [résumé]
-  { value: "2.5 wks", label: "to deliver the Canva × Amazon Nova app" },
+  { value: "2.5 wks", label: "to deliver the Canva × Amazon Nova app", short: "Canva × Amazon Nova app", tag: "Delivered" },
   // [résumé]
-  { value: "99.9%", label: "transaction success on high-volume systems at ThoughtWorks" },
+  { value: "99.9%", label: "transaction success on high-volume systems at ThoughtWorks", short: "transaction success at volume", tag: "ThoughtWorks" },
 ];
 
 /** The "recruiter in 30 seconds" catalog card under the hero. */
@@ -75,7 +78,7 @@ export const tldr: [label: string, value: string][] = [
 
 export const aiIntro = {
   title: "I start with the plumbing.",
-  body: "Most AI features break in the wiring between the model and real systems. I come from backends and on-call rotations, so I give the model real systems to work with first, then make it hold up like any other production service.",
+  body: "Most AI features break in the wiring between the model and real systems. I come from backends and on-call, so I wire that first — then make it hold up like any production service.",
 };
 
 export const aiNotes: AINote[] = [
@@ -83,6 +86,7 @@ export const aiNotes: AINote[] = [
     // [résumé] metrics; [repo] fastroster_mcp_server — his tools: gigger cohorts, deployment status, company stats
     id: "mcp",
     title: "MCP servers & agents",
+    short: "My team's MCP server lets LLMs read internal data and run admin workflows. I added three of its tools.",
     body: "On the team that built Fast GiG's MCP server and agent layer, so LLMs read internal data and run admin workflows themselves. I added the tools for gigger cohorts, deployment status and company stats.",
     metrics: ["10+ hrs / engineer / week (team)", "25% less context-switching"],
     nodes: ["mcp", "data", "workflows"],
@@ -92,6 +96,7 @@ export const aiNotes: AINote[] = [
     // fastroster_cron/cron-processors/translation-sweeper.js; web catalog 5,313 keys
     id: "translation",
     title: "LLM translation pipeline",
+    short: "I owned the move to four languages: one event-driven pipeline that never pays twice for the same text.",
     body: "I owned Fast GiG's move to four languages: an event-driven translation pipeline across six services and the web app, with retries, a sweeper for stuck jobs, and a hash check so unchanged text is never paid for twice.",
     metrics: ["EN · MS · TA · ZH", "5,313 UI strings"],
     nodes: ["agent", "services"],
@@ -100,6 +105,7 @@ export const aiNotes: AINote[] = [
     // [repo] rankek-official-data/mind-loom-pdf-agent/.../orchestrator/workflow.py, pdf/router.py
     id: "agents",
     title: "Multi-agent pipelines",
+    short: "On Rankek (solo), four agents turn past exam papers into questions: extract, verify, explain, render-check.",
     body: "On Rankek, which I build solo, four agents turn past exam papers into questions: extract, verify, explain, render-check. Each agent picks its own model, and anything doubtful goes to a human.",
     metrics: ["~29k questions", "4 agents · per-agent models"],
     nodes: ["agent", "workflows"],
@@ -108,6 +114,7 @@ export const aiNotes: AINote[] = [
     // [résumé]
     id: "product",
     title: "AI inside the product",
+    short: "A Canva app on Amazon Nova for object replacement and image editing, inside the design flow.",
     body: "A Canva app powered by Amazon Nova that does object replacement and image editing inside the design flow.",
     metrics: ["90% detection accuracy", "delivered in 2.5 weeks"],
     nodes: [],
@@ -118,7 +125,7 @@ export const aiNotes: AINote[] = [
 
 export const budgetIntro = {
   title: "AI, on a budget.",
-  body: "I use a lot of AI, in the products and in how I build them. The habit that matters is spending tokens like they're my own: don't call a model you don't need, and never call it twice for the same thing.",
+  body: "I spend tokens like they're my own: don't call a model you don't need, and never call it twice for the same thing.",
 };
 
 export const tokenHabits: TokenHabit[] = [
@@ -167,6 +174,13 @@ export const devLoop = {
   steps: ["Spec", "Tests first", "Agent writes code", "Checks run", "I review every diff"],
   evidence:
     "Custom BMAD agents on MuMR (a TDD developer agent with a coverage check), Spec Kit and a project constitution on Rankek, Claude-co-authored commits on Fast GiG that ship with their tests, and bmad-jira-sync to keep specs and the board in step.",
+  /** `evidence`, as one chip per project */
+  proof: [
+    { label: "BMAD agents · TDD dev agent with a coverage check", project: "MuMR" },
+    { label: "Spec Kit + a project constitution", project: "Rankek" },
+    { label: "Claude-co-authored commits, shipped with tests", project: "Fast GiG" },
+    { label: "bmad-jira-sync keeps specs and the board in step", project: "OSS" },
+  ] satisfies { label: string; project: ProjectTag }[],
 };
 
 /* ------------------------------- Case studies ------------------------------ */
@@ -176,6 +190,8 @@ export const caseStudies: CaseStudy[] = [
     id: "fastgig",
     title: "Fast GiG",
     context: "Gig-work platform · Singapore & Malaysia · FastCo, via Everest",
+    tagline: "A two-market gig platform in four languages, readable by LLM agents.",
+    headline: ["4 languages", "6 services", "5,313 UI strings", "40% ops efficiency (team)"],
     problem:
       "Workers on a two-market gig platform read Malay, Tamil and Chinese, but the product spoke English. And its internal data had to be reachable by LLM agents, not only by people.",
     built:
@@ -194,6 +210,8 @@ export const caseStudies: CaseStudy[] = [
     id: "mumr",
     title: "MuMR Housekeeping",
     context: "Hotel housekeeping SaaS · multi-tenant",
+    tagline: "Housekeeping SaaS wired into hotels' property-management systems.",
+    headline: ["Postgres RLS multi-tenancy", "H-Connect · RMS · Mews", "Live hotel operations"],
     problem:
       "Housekeeping depends on data that lives in property management systems, and every hotel runs a different one.",
     built:
@@ -210,6 +228,8 @@ export const caseStudies: CaseStudy[] = [
     id: "rankek",
     title: "Rankek",
     context: "In my own time · Android + AI",
+    tagline: "Exam prep for Telugu-speaking students, built end to end, alone.",
+    headline: ["~29,000 questions", "4-agent pipeline", "3,400+ tests", "English + Telugu"],
     problem:
       "Students preparing for Telangana and Andhra Pradesh exams practise from scattered PDFs, often not in Telugu.",
     built:
@@ -227,6 +247,8 @@ export const caseStudies: CaseStudy[] = [
     id: "canva-nova",
     title: "Canva × Amazon Nova",
     context: "Canva app · generative image editing",
+    tagline: "Generative image editing inside Canva's design flow.",
+    headline: ["2.5 weeks", "90% detection accuracy", "Amazon Nova"],
     problem:
       "Bring generative image editing into Canva's design flow instead of a separate tool.",
     built:
@@ -241,6 +263,8 @@ export const caseStudies: CaseStudy[] = [
     id: "bmad-jira-sync",
     title: "bmad-jira-sync",
     context: "Open source · npm CLI",
+    tagline: "Keeps AI-written story specs and the team's board in step.",
+    headline: ["v1.5.0 on npm", "Jira + Trello", "Used on MuMR"],
     problem:
       "AI-written story specs and the team's board drift apart the moment either one changes.",
     built:
@@ -331,6 +355,7 @@ export const roles: Role[] = [
     when: "Aug '22 → now",
     summary:
       "Product engineering for global clients. Currently placed with FastCo in Singapore; before that, years on MuMR.",
+    highlights: ["FastCo · Fast GiG", "MuMR · '22 → '26", "Canva × Nova"],
     groups: [
       {
         client: "FastCo · Fast GiG",
@@ -373,6 +398,7 @@ export const roles: Role[] = [
     location: "Hyderabad",
     when: "Dec '20 → Aug '22",
     summary: "Backend engineer on GAP's e-commerce platform.",
+    highlights: ["99.9% success", "−20% API latency", "+50% deploys"],
     bullets: [
       "Built Java / Spring Boot microservices that handled millions of requests during peak traffic seasons; built them test-first and fault-tolerant, with a 99.9% success rate on high-volume transactions.",
       "Cut API latency by 20% by tracing bottlenecks in Splunk and New Relic; on-call work cut incident response time by 35%.",
@@ -384,11 +410,15 @@ export const roles: Role[] = [
 
 export const earlier = {
   when: "2018 → 2020",
+  title: "Full-stack intern",
+  orgs: ["DTaiLabs", "Qualzz · remote, Canada"],
   text: "Full-stack intern at DTaiLabs (a hiring platform on Angular, Node.js and MongoDB) and, remotely, at Qualzz in Canada (feedback analytics on Spring Boot and AWS).",
 };
 
 export const education = {
   when: "2016 → 2020",
+  title: "B.Tech, Computer Science",
+  org: "IIIT Basar",
   text: "B.Tech, Computer Science and Engineering — IIIT Basar.",
 };
 
@@ -482,10 +512,16 @@ export const toolGroups: ToolGroup[] = [
 export const about = {
   paragraphs: [
     "I started at IIIT Basar, then spent nearly two years at ThoughtWorks keeping GAP's e-commerce backends up through peak retail seasons. That's where I learned to care about the unglamorous parts: tests, on-call, logs.",
-    "At Everest Engineering I've worked on products that already have users: a multi-tenant hotel platform, MuMR, and now FastCo's gig platform in Singapore and Malaysia, where my work spans an LLM translation pipeline, MCP tools and the quiet fixes that keep a roster from half-saving.",
-    "In my own time I'm building Rankek, an exam-prep app for Telugu-speaking students, solo. It keeps my hands on every layer, from Android to Terraform to the agents, and it's where I learned to put a dollar cap on every agent run.",
+    "At Everest Engineering I work on products that already have users: MuMR's multi-tenant hotel platform, and now FastCo's gig platform in Singapore and Malaysia. In my own time I'm building Rankek solo — Android to Terraform to the agents.",
   ],
   languages: "Telugu is my first language; I also speak Hindi, English and Marathi.",
+  /** `languages`, for the paper flags */
+  languageFlags: [
+    { name: "Telugu", native: "తెలుగు", note: "first language" },
+    { name: "Hindi", native: "हिन्दी" },
+    { name: "English", native: "English" },
+    { name: "Marathi", native: "मराठी" },
+  ],
   askMeAbout: ["MCP servers", "agents on a token budget", "multi-tenant Postgres", "shipping a product solo"],
 };
 
@@ -494,5 +530,5 @@ export const about = {
 export const contact = {
   title: "Building agents that have to hold up in production?",
   titleEnd: "I'd like to hear about it.",
-  body: "Email is the fastest way to reach me. I'm open to remote roles, worldwide.",
+  body: "Email is the fastest way to reach me.",
 };

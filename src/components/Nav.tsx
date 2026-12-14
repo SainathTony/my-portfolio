@@ -1,30 +1,28 @@
-import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
+import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
 import { useEffect, useState } from "react";
 import { links, person } from "../data/portfolioData";
-import { roughLine, squiggle } from "../lib/sketch";
-import { useBoxSize } from "../lib/useBoxSize";
+import { paperVars, type Hue } from "../lib/palette";
+import { getLenis } from "../lib/motion";
 import { EASE } from "./ink";
+import { Origami } from "./origami/Figure";
 
-const NAV_ITEMS = [
-  { id: "ai", label: "AI work" },
-  { id: "work", label: "Work" },
-  { id: "changelog", label: "Changelog" },
-  { id: "experience", label: "Experience" },
-  { id: "about", label: "About" },
-  { id: "contact", label: "Contact" },
-] as const;
+const NAV_ITEMS: { id: string; label: string; hue: Hue }[] = [
+  { id: "ai", label: "AI work", hue: "violet" },
+  { id: "work", label: "Work", hue: "coral" },
+  { id: "changelog", label: "Changelog", hue: "jade" },
+  { id: "experience", label: "Experience", hue: "magenta" },
+  { id: "about", label: "About", hue: "saffron" },
+  { id: "contact", label: "Contact", hue: "azure" },
+];
 
 function useActiveSection() {
   const [active, setActive] = useState<string>("");
   useEffect(() => {
-    const els = NAV_ITEMS.map((n) => document.getElementById(n.id)).filter(
-      (el): el is HTMLElement => !!el,
-    );
+    const els = NAV_ITEMS.map((n) => document.getElementById(n.id)).filter((el): el is HTMLElement => !!el);
     const seen = new Map<string, number>();
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) seen.set(e.target.id, e.intersectionRatio);
-        // the section occupying most of the reading band wins
         let best = "";
         let bestRatio = 0;
         for (const [id, r] of seen) if (r > bestRatio) [best, bestRatio] = [id, r];
@@ -38,54 +36,19 @@ function useActiveSection() {
   return active;
 }
 
-function Squiggle() {
-  return (
-    <motion.svg
-      layoutId="nav-squiggle"
-      viewBox="0 0 100 10"
-      preserveAspectRatio="none"
-      aria-hidden
-      className="absolute -bottom-[7px] left-0 h-[8px] w-full text-vermilion"
-      transition={{ duration: 0.3, ease: EASE }}
-    >
-      <path
-        d={squiggle(100, 5, 2)}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        vectorEffect="non-scaling-stroke"
-      />
-    </motion.svg>
-  );
-}
-
-/** A graphite line under the bar that draws across as you read down the page. */
-function ScrollPencil({ show }: { show: boolean }) {
-  const reduce = useReducedMotion();
+/** A rainbow paper strip along the bottom of the bar that fills as you read. */
+function Progress() {
   const { scrollYProgress } = useScroll();
-  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: 0.001 });
-  const [ref, size] = useBoxSize<SVGSVGElement>();
+  const scaleX = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: 0.001 });
   return (
-    <svg
-      ref={ref}
+    <motion.span
       aria-hidden
-      viewBox={size ? `0 0 ${size.w} 6` : undefined}
-      className={`pointer-events-none absolute inset-x-0 -bottom-[3px] h-[6px] w-full overflow-visible text-ink/45 transition-opacity duration-300 ${
-        show && !reduce ? "opacity-100" : "opacity-0"
-      }`}
-    >
-      {size && (
-        <motion.path
-          d={roughLine(0, 3, size.w, 3, 17, 1.2)}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.6}
-          strokeLinecap="round"
-          style={{ pathLength: progress }}
-        />
-      )}
-    </svg>
+      className="absolute inset-x-6 bottom-0 h-[3px] origin-left rounded-full"
+      style={{
+        scaleX,
+        background: "linear-gradient(90deg, #ffc23d, #ff6b4a, #ff5fa2, #a07bff, #5b8cff, #2fd1ae)",
+      }}
+    />
   );
 }
 
@@ -95,7 +58,7 @@ export default function Nav() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 80);
+    const onScroll = () => setScrolled(window.scrollY > 60);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -103,48 +66,72 @@ export default function Nav() {
 
   useEffect(() => {
     if (!open) return;
+    const lenis = getLenis();
+    lenis?.stop();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      lenis?.start();
+      window.removeEventListener("keydown", onKey);
+    };
   }, [open]);
 
+  const solid = scrolled && !open;
+
   return (
-    <header
-      className={`fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow] duration-300 ${
-        scrolled || open
-          ? "bg-paper/[0.97] shadow-[0_1px_0_rgba(29,27,24,0.12)]"
-          : "bg-transparent"
-      }`}
-    >
-      <ScrollPencil show={scrolled && !open} />
-      <nav className="page flex h-16 items-center justify-between" aria-label="Primary">
+    <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3">
+      <nav
+        aria-label="Primary"
+        className={`relative mx-auto flex h-14 max-w-[1100px] items-center justify-between rounded-full pl-4 pr-2 transition-[background-color,box-shadow,color] duration-500 ease-fold md:pl-5 ${
+          solid
+            ? "bg-washi/[0.88] text-ink shadow-[0_10px_40px_-14px_rgba(13,14,42,.45)] ring-1 ring-ink/5 backdrop-blur-md"
+            : "bg-transparent text-cream"
+        }`}
+      >
+        {solid && <Progress />}
         <a
           href="#top"
           aria-label="Sainath Bottupally — back to top"
-          className="font-display text-[22px] italic tracking-[-0.01em] text-ink"
-          style={{ fontVariationSettings: '"SOFT" 60, "WONK" 1' }}
+          className="flex items-center gap-2.5 font-display text-[21px] italic tracking-[-0.01em]"
           onClick={() => setOpen(false)}
         >
+          <Origami name="crane" hues={["coral", "violet"]} className="h-8 w-8" />
           {person.shortName}
         </a>
 
-        <ul className="hidden items-center gap-5 md:flex lg:gap-7">
-          {NAV_ITEMS.map((item) => (
-            <li key={item.id}>
-              <a
-                href={`#${item.id}`}
-                className={`relative font-mono text-[12.5px] uppercase tracking-[0.08em] transition-colors duration-200 hover:text-ink ${
-                  active === item.id ? "text-ink" : "text-ink-muted"
-                }`}
-                aria-current={active === item.id ? "location" : undefined}
-              >
-                {item.label}
-                {active === item.id && <Squiggle />}
-              </a>
-            </li>
-          ))}
-          <li>
-            <a href={links.resume} target="_blank" rel="noopener noreferrer" className="btn-paper">
+        <ul className="hidden items-center gap-1 md:flex">
+          {NAV_ITEMS.map((item) => {
+            const on = active === item.id;
+            return (
+              <li key={item.id} className="relative">
+                {on && (
+                  <motion.span
+                    layoutId="nav-paper"
+                    aria-hidden
+                    className="paper-flat absolute inset-0 rounded-full shadow-paper"
+                    style={paperVars(item.hue)}
+                    transition={{ duration: 0.45, ease: EASE }}
+                  />
+                )}
+                <a
+                  href={`#${item.id}`}
+                  className={`relative block rounded-full px-3.5 py-2 text-[14px] font-medium transition-opacity duration-200 lg:px-4 ${
+                    on ? "text-ink" : "opacity-75 hover:opacity-100"
+                  }`}
+                  aria-current={on ? "location" : undefined}
+                >
+                  {item.label}
+                </a>
+              </li>
+            );
+          })}
+          <li className="ml-2">
+            <a
+              href={links.resume}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-ink px-4 text-[14px] font-semibold text-cream transition-transform duration-200 hover:-translate-y-px"
+            >
               Résumé <span aria-hidden>↗</span>
             </a>
           </li>
@@ -152,7 +139,9 @@ export default function Nav() {
 
         <button
           type="button"
-          className="btn-paper md:hidden"
+          className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold md:hidden ${
+            solid || open ? "bg-ink text-cream" : "bg-cream/10 text-cream ring-1 ring-cream/25"
+          }`}
           aria-expanded={open}
           aria-controls="mobile-menu"
           onClick={() => setOpen((o) => !o)}
@@ -165,33 +154,40 @@ export default function Nav() {
         {open && (
           <motion.div
             id="mobile-menu"
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.22, ease: EASE }}
-            className="md:hidden"
+            className="stage-night fixed inset-0 -z-10 overflow-y-auto px-6 pb-10 pt-24 md:hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
           >
-            <ul className="page sheet paper-ruled mb-3 py-2 [--margin-x:40px]">
+            <ul className="space-y-3">
               {NAV_ITEMS.map((item, i) => (
-                <li key={item.id}>
+                <motion.li
+                  key={item.id}
+                  style={{ transformOrigin: "50% 0%", transformPerspective: 800 }}
+                  initial={{ opacity: 0, rotateX: -80 }}
+                  animate={{ opacity: 1, rotateX: 0 }}
+                  transition={{ type: "spring", stiffness: 120, damping: 16, delay: 0.04 * i }}
+                >
                   <a
                     href={`#${item.id}`}
                     onClick={() => setOpen(false)}
-                    className="flex h-12 items-center gap-4 pl-14 font-display text-[22px]"
+                    className="paper flex h-16 items-center gap-4 rounded-2xl px-5 font-display text-[26px] font-[600] text-ink shadow-glow"
+                    style={paperVars(item.hue)}
                   >
-                    <span className="font-mono text-[11px] text-vermilion">0{i + 1}</span>
+                    <span className="font-mono text-[12px] font-medium opacity-60">0{i + 1}</span>
                     {item.label}
                   </a>
-                </li>
+                </motion.li>
               ))}
               <li>
                 <a
                   href={links.resume}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex h-12 items-center gap-4 pl-14 font-display text-[22px]"
+                  className="flex h-16 items-center gap-4 rounded-2xl px-5 font-display text-[24px] text-cream ring-1 ring-cream/20"
                 >
-                  <span className="font-mono text-[11px] text-vermilion">↗</span>
+                  <span className="font-mono text-[12px] opacity-60">↗</span>
                   Résumé (PDF)
                 </a>
               </li>

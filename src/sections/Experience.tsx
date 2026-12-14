@@ -1,26 +1,160 @@
-import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
-import { useRef } from "react";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { earlier, education, roles } from "../data/portfolioData";
-import type { Role } from "../types/portfolio";
-import { roughLine } from "../lib/sketch";
-import { Reveal, SectionHeader } from "../components/ink";
+import type { RoleGroup } from "../types/portfolio";
+import { paperVars, type Hue } from "../lib/palette";
+import { useMediaQuery, useMounted } from "../lib/motion";
+import { EASE } from "../components/ink";
+import { Origami, type FigureName } from "../components/origami/Figure";
+import { Section, SectionHead } from "../components/origami/Section";
+import { Shards } from "../components/origami/Scenery";
 
-function Tick({ seed }: { seed: number }) {
+/* One panel per chapter, oldest first, so the screen reads left → right like the career did. */
+type Chapter = {
+  id: string;
+  when: string;
+  org: string;
+  title: string;
+  chips: string[];
+  hue: Hue;
+  figure: FigureName;
+  now?: boolean;
+  /** what the detail sheet shows */
+  summary?: string;
+  groups?: RoleGroup[];
+  bullets?: string[];
+  stack?: string[];
+};
+
+const [everest, thoughtworks] = roles;
+
+const CHAPTERS: Chapter[] = [
+  {
+    id: "education",
+    when: education.when,
+    org: education.org,
+    title: education.title,
+    chips: ["IIIT Basar", "CSE"],
+    hue: "saffron",
+    figure: "star",
+    summary: education.text,
+  },
+  {
+    id: "earlier",
+    when: earlier.when,
+    org: "Internships",
+    title: earlier.title,
+    chips: earlier.orgs,
+    hue: "jade",
+    figure: "boat",
+    summary: earlier.text,
+  },
+  {
+    id: thoughtworks.id,
+    when: thoughtworks.when,
+    org: thoughtworks.company,
+    title: thoughtworks.title,
+    chips: thoughtworks.highlights,
+    hue: "azure",
+    figure: "cube",
+    summary: thoughtworks.summary,
+    bullets: thoughtworks.bullets,
+    stack: thoughtworks.stack,
+  },
+  {
+    id: everest.id,
+    when: everest.when,
+    org: everest.company,
+    title: everest.title,
+    chips: everest.highlights,
+    hue: "coral",
+    figure: "crane",
+    now: true,
+    summary: everest.summary,
+    groups: everest.groups,
+    bullets: everest.bullets,
+    stack: everest.stack,
+  },
+];
+
+/**
+ * A panel of the folding screen. Neighbours turn in opposite directions about their
+ * centres; sliding each one in by w·(1 − cos θ) keeps their shared edges touching.
+ */
+function Panel({
+  ch,
+  i,
+  n,
+  theta,
+  folding,
+  selected,
+  onSelect,
+  onKey,
+}: {
+  ch: Chapter;
+  i: number;
+  n: number;
+  theta: MotionValue<number>;
+  folding: boolean;
+  selected: boolean;
+  onSelect: () => void;
+  onKey: (e: KeyboardEvent) => void;
+}) {
+  const sign = i % 2 ? -1 : 1;
+  const rotateY = useTransform(theta, (t) => (folding ? sign * t : 0));
+  const x = useTransform(theta, (t) => (folding ? `${((n - 1) / 2 - i) * (1 - Math.cos((t * Math.PI) / 180)) * 100}%` : "0%"));
+  const light = useTransform(theta, (t) => (folding ? (t / 70) * (sign > 0 ? 0.28 : 0) : 0));
+  const dark = useTransform(theta, (t) => (folding ? (t / 70) * (sign < 0 ? 0.42 : 0) : 0));
+
   return (
-    <svg aria-hidden viewBox="0 0 24 8" className="absolute right-[2px] top-[13px] hidden h-2 w-6 text-ink/70 md:block">
-      <path d={roughLine(0, 4, 22, 4, seed, 1)} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
+    <motion.button
+      type="button"
+      role="tab"
+      id={`tab-${ch.id}`}
+      aria-selected={selected}
+      aria-controls="chapter-panel"
+      tabIndex={selected ? 0 : -1}
+      onClick={onSelect}
+      onKeyDown={onKey}
+      className={`paper grain group relative flex h-[300px] flex-col p-5 text-left text-ink outline-offset-4 md:h-[360px] md:p-6 ${
+        selected ? "z-10" : ""
+      } ${i === 0 ? "md:rounded-l-[26px]" : ""} ${i === n - 1 ? "md:rounded-r-[26px]" : ""} rounded-[22px] md:rounded-none`}
+      style={{ ...(paperVars(ch.hue) as Record<string, string>), rotateY, x }}
+    >
+      <motion.span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] bg-white" style={{ opacity: light }} />
+      <motion.span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] bg-night-900" style={{ opacity: dark }} />
+      {selected && <motion.span layoutId="chapter-ring" aria-hidden className="pointer-events-none absolute inset-2 rounded-[18px] ring-2 ring-ink/80" transition={{ duration: 0.4, ease: EASE }} />}
+
+      <span className="relative flex items-center justify-between">
+        <span className="font-mono text-[11.5px] font-semibold uppercase tracking-[0.1em]">{ch.when}</span>
+        {ch.now && (
+          <span className="flex items-center gap-1.5 rounded-full bg-ink px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-cream">
+            <span className="live-dot h-1.5 w-1.5" aria-hidden /> now
+          </span>
+        )}
+      </span>
+      <span className="relative mt-4 block font-display text-[26px] font-[650] leading-[1.02] tracking-[-0.025em] md:text-[28px]">{ch.org}</span>
+      <span className="relative mt-1.5 block text-[14.5px] font-medium text-ink/75">{ch.title}</span>
+
+      <Origami name={ch.figure} hues={[ch.hue === "coral" ? "violet" : "coral", "saffron"]} className="relative mx-auto my-auto h-20 w-20 drop-shadow-[0_14px_16px_rgba(23,21,46,.3)] transition-transform duration-500 ease-fold group-hover:-translate-y-1.5 group-hover:rotate-3 md:h-24 md:w-24" />
+
+      <span className="relative flex flex-wrap gap-1.5">
+        {ch.chips.map((c) => (
+          <span key={c} className="chip bg-white/55 normal-case tracking-normal text-ink">
+            {c}
+          </span>
+        ))}
+      </span>
+    </motion.button>
   );
 }
 
 function Bullets({ items }: { items: string[] }) {
   return (
-    <ul className="m-0 list-none p-0">
+    <ul className="m-0 list-none space-y-2.5 p-0">
       {items.map((b) => (
-        <li key={b} className="relative pl-6 text-[16.5px] leading-[32px]">
-          <span aria-hidden className="hand absolute left-0 top-0 text-[18px] leading-[32px] text-vermilion">
-            –
-          </span>
+        <li key={b} className="relative pl-6 text-[16px] leading-relaxed text-cream/85">
+          <span aria-hidden className="absolute left-0 top-[0.55em] h-2 w-2 rotate-45 rounded-[1px] bg-saffron" />
           {b}
         </li>
       ))}
@@ -28,104 +162,102 @@ function Bullets({ items }: { items: string[] }) {
   );
 }
 
-function Entry({ role, i }: { role: Role; i: number }) {
+/** The selected chapter, unfolded under the screen. */
+function Detail({ ch }: { ch: Chapter }) {
+  const reduce = useReducedMotion();
   return (
-    <motion.li
-      className="relative grid md:grid-cols-[var(--margin-x)_1fr]"
-      initial={{ opacity: 0, y: 12 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.25 }}
-      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+    <motion.div
+      key={ch.id}
+      id="chapter-panel"
+      role="tabpanel"
+      aria-labelledby={`tab-${ch.id}`}
+      className="rounded-[26px] bg-white/[0.05] p-6 ring-1 ring-white/10 backdrop-blur-sm sm:p-9"
+      style={{ transformOrigin: "50% 0%", transformPerspective: 1200 }}
+      initial={reduce ? { opacity: 0 } : { opacity: 0, rotateX: -50 }}
+      animate={{ opacity: 1, rotateX: 0 }}
+      exit={{ opacity: 0, transition: { duration: 0.12 } }}
+      transition={reduce ? { duration: 0.2 } : { type: "spring", stiffness: 120, damping: 18 }}
     >
-      <div className="relative md:pr-10">
-        <Tick seed={120 + i} />
-        <p className="hand m-0 text-[20px] leading-[32px] md:pl-3 md:text-right">{role.when}</p>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <h3 className="text-[clamp(26px,3vw,38px)] font-[620] leading-tight tracking-[-0.02em] text-cream">
+          {ch.title} <span className="text-cream-muted">· {ch.org}</span>
+        </h3>
+        <span className="font-mono text-[12px] uppercase tracking-[0.1em] text-cream-muted">{ch.when}</span>
       </div>
-      <div className="md:pl-8">
-        <h3 className="m-0 text-[26px] font-[560] leading-[32px] tracking-[-0.015em] md:text-[28px]">{role.title}</h3>
-        <p className="m-0 flex flex-wrap items-center gap-x-2.5 text-[16px] leading-[32px]">
-          <span className="font-medium">{role.company}</span>
-          <span className="text-ink-faint">·</span>
-          <span className="text-ink-muted">{role.location}</span>
-        </p>
-        <p className="m-0 text-[16.5px] italic leading-[32px] text-ink-muted">{role.summary}</p>
-        {role.groups?.map((g) => (
-          <div key={g.client}>
-            {/* client engagement: a mono label on its own rule, so the 32px rhythm holds */}
-            <p className="m-0 flex items-center gap-2.5 font-mono text-[12px] uppercase leading-[32px] tracking-[0.08em] text-vermilion">
-              <span aria-hidden className="inline-block h-px w-4 bg-vermilion/60" />
-              {g.client}
-              {g.when && <span className="normal-case tracking-normal text-ink-faint">· {g.when}</span>}
-            </p>
-            <Bullets items={g.bullets} />
-          </div>
-        ))}
-        {role.bullets && <Bullets items={role.bullets} />}
-        <p className="m-0 font-mono text-[12px] leading-[32px] text-ink-muted">{role.stack.join(" · ")}</p>
-      </div>
-    </motion.li>
-  );
-}
+      {ch.summary && <p className="mt-3 max-w-[70ch] text-[16.5px] italic leading-relaxed text-cream-muted">{ch.summary}</p>}
 
-function Line({ when, text, seed }: { when: string; text: string; seed: number }) {
-  return (
-    <motion.li
-      className="relative grid md:grid-cols-[var(--margin-x)_1fr]"
-      initial={{ opacity: 0, y: 12 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.5 }}
-      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-    >
-      <div className="relative md:pr-10">
-        <Tick seed={seed} />
-        <p className="hand m-0 text-[20px] leading-[32px] md:pl-3 md:text-right">{when}</p>
-      </div>
-      <p className="m-0 text-[16.5px] leading-[32px] text-ink-muted md:pl-8">{text}</p>
-    </motion.li>
+      {ch.groups && (
+        <div className="mt-6 grid gap-6 lg:grid-cols-3">
+          {ch.groups.map((g, i) => (
+            <div key={g.client} className="rounded-2xl bg-white/[0.04] p-5 ring-1 ring-white/10">
+              <p className="m-0 flex items-center gap-2">
+                <span className="paper-flat chip font-semibold text-ink" style={paperVars((["coral", "jade", "magenta"] as Hue[])[i % 3])}>
+                  {g.client}
+                </span>
+                {g.when && <span className="font-mono text-[11px] text-cream-faint">{g.when}</span>}
+              </p>
+              <div className="mt-4">
+                <Bullets items={g.bullets} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {ch.bullets && (
+        <div className="mt-6">
+          <Bullets items={ch.bullets} />
+        </div>
+      )}
+      {ch.stack && <p className="m-0 mt-6 font-mono text-[12px] leading-relaxed text-cream-faint">{ch.stack.join(" · ")}</p>}
+    </motion.div>
   );
 }
 
 export default function Experience() {
-  const listRef = useRef<HTMLOListElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: listRef, offset: ["start 0.75", "end 0.55"] });
-  const drawn = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
-  const pencil = roughLine(6, 0, 6, 1000, 7, 2.5);
+  const wide = useMediaQuery("(min-width: 768px)");
+  const mounted = useMounted();
+  // unfolds as the screen rises into view; flat on the server, on phones and under reduced motion
+  const folding = mounted && wide && !reduce;
+  const { scrollYProgress } = useScroll({ target: strip, offset: ["start 0.95", "start 0.35"] });
+  const theta = useTransform(scrollYProgress, [0, 1], [64, 0], { clamp: true });
+  const [sel, setSel] = useState(CHAPTERS.length - 1);
+
+  const onKey = (e: KeyboardEvent) => {
+    const k = e.key;
+    if (k !== "ArrowRight" && k !== "ArrowLeft" && k !== "ArrowDown" && k !== "ArrowUp" && k !== "Home" && k !== "End") return;
+    e.preventDefault();
+    const last = CHAPTERS.length - 1;
+    const next = k === "Home" ? 0 : k === "End" ? last : k === "ArrowRight" || k === "ArrowDown" ? (sel + 1) % CHAPTERS.length : (sel - 1 + CHAPTERS.length) % CHAPTERS.length;
+    setSel(next);
+    document.getElementById(`tab-${CHAPTERS[next].id}`)?.focus();
+  };
 
   return (
-    <section id="experience" aria-labelledby="experience-title" className="relative scroll-mt-16 py-14 md:py-20">
-      <div className="page">
-        <SectionHeader id="experience-title" index="05" label="Experience" title="Where I learned it" />
+    <Section id="experience" stage="dusk" edge labelledBy="experience-title" className="pb-24 pt-20 md:pb-32 md:pt-28">
+      <Shards seed={41} count={8} hues={["magenta", "violet", "azure"]} size={[70, 180]} blur={12} opacity={0.28} scroll={60} depth={-10} />
+      <Shards seed={47} count={7} hues={["saffron", "coral", "jade"]} size={[14, 36]} scroll={140} depth={22} opacity={0.8} avoid={[150, 0, 1450, 1000]} />
 
-        <Reveal>
-          <div className="curl paper-ruled ruled-offset relative rounded-[2px] pb-8 pl-10 pr-5 pt-[32px] shadow-sheet [--margin-x:22px] sm:pr-8 md:pl-0 md:pr-10 md:[--margin-x:220px]">
-            <ol ref={listRef} className="relative m-0 list-none space-y-[32px] p-0">
-              {/* pencil line drawn down the margin as you read */}
-              <svg
-                aria-hidden
-                viewBox="0 0 12 1000"
-                preserveAspectRatio="none"
-                className="pointer-events-none absolute bottom-0 left-[calc(var(--margin-x)-14px)] top-0 hidden h-full w-3 text-ink/60 md:block"
-              >
-                <motion.path
-                  d={pencil}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.4"
-                  strokeLinecap="round"
-                  style={{ pathLength: reduce ? 1 : drawn }}
-                />
-              </svg>
+      <div className="page relative">
+        <SectionHead id="experience-title" index="05" label="Experience" title="Where I learned it." lede="Six years, four chapters. Pick one to unfold it." hue="magenta" tone="dark" />
 
-              {roles.map((r, i) => (
-                <Entry key={r.id} role={r} i={i} />
-              ))}
-              <Line when={earlier.when} text={earlier.text} seed={140} />
-              <Line when={education.when} text={education.text} seed={141} />
-            </ol>
+        <div ref={strip}>
+          {/* one shared vanishing point, so neighbouring panels' edges meet exactly */}
+          <div role="tablist" aria-label="Career chapters" className="grid gap-3 md:grid-cols-4 md:gap-0" style={{ perspective: 1400 } as CSSProperties}>
+            {CHAPTERS.map((ch, i) => (
+              // remount when folding switches on, so the transforms pick it up
+              <Panel key={`${ch.id}-${folding}`} ch={ch} i={i} n={CHAPTERS.length} theta={theta} folding={folding} selected={sel === i} onSelect={() => setSel(i)} onKey={onKey} />
+            ))}
           </div>
-        </Reveal>
+        </div>
+
+        <div className="mt-8">
+          <AnimatePresence mode="wait" initial={false}>
+            <Detail key={CHAPTERS[sel].id} ch={CHAPTERS[sel]} />
+          </AnimatePresence>
+        </div>
       </div>
-    </section>
+    </Section>
   );
 }

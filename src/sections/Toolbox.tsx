@@ -1,20 +1,24 @@
-import { motion } from "framer-motion";
-import type { ReactNode } from "react";
 import { aiTools, toolGroups } from "../data/portfolioData";
 import type { Tool } from "../types/portfolio";
-import { HandCircle, Reveal, SectionHeader } from "../components/ink";
+import { paperVars, type Hue } from "../lib/palette";
+import { FoldIn } from "../components/ink";
+import { Origami, type FigureName } from "../components/origami/Figure";
+import { Section, SectionHead } from "../components/origami/Section";
+import { Floater, Shards } from "../components/origami/Scenery";
 
 /**
- * One skill. Hovering shows where it appears in my own work; the note stays in the DOM,
- * so screen readers and crawlers get it too ("Kotlin — used in Rankek").
+ * One skill, as a chip. Hover or focus shows where it appears in my own work; the note
+ * stays in the DOM, so screen readers and crawlers get it too ("Kotlin — used in Rankek").
  */
-function ToolItem({ tool, mark }: { tool: Tool; mark?: ReactNode }) {
+function Skill({ tool, tone }: { tool: Tool; tone: "dark" | "paper" }) {
   return (
-    <li className="tool relative flex w-fit items-baseline gap-2.5">
-      {mark}
-      <span className={tool.usedIn ? "tool-name" : undefined}>
-        {tool.name}
-      </span>
+    <li
+      tabIndex={tool.usedIn ? 0 : undefined}
+      className={`tool inline-flex items-center rounded-full px-3 py-1.5 text-[14px] font-medium leading-tight ${
+        tone === "dark" ? "bg-white/[0.08] text-cream ring-1 ring-white/15" : "bg-white/60 text-ink ring-1 ring-ink/10"
+      } ${tool.usedIn ? "cursor-default" : ""}`}
+    >
+      {tool.name}
       {tool.usedIn && (
         <span className="tool-note">
           <span className="sr-only"> — </span>used in · {tool.usedIn.join(" · ")}
@@ -24,61 +28,64 @@ function ToolItem({ tool, mark }: { tool: Tool; mark?: ReactNode }) {
   );
 }
 
+const GROUP_LOOK: { hue: Hue; figure: FigureName; hues: Hue[] }[] = [
+  { hue: "saffron", figure: "envelope", hues: ["coral", "violet"] },
+  { hue: "coral", figure: "cube", hues: ["saffron", "violet"] },
+  { hue: "sky", figure: "plane", hues: ["violet", "magenta"] },
+  { hue: "jade", figure: "house", hues: ["azure", "saffron"] },
+  { hue: "violet", figure: "boat", hues: ["saffron", "coral"] },
+  { hue: "leaf", figure: "star", hues: ["coral", "saffron"] },
+];
+
 export default function Toolbox() {
   return (
-    <section id="toolbox" aria-labelledby="toolbox-title" className="relative scroll-mt-16 py-14 md:py-20">
-      <div className="page">
-        <SectionHeader id="toolbox-title" index="06" label="Toolbox" title="What I reach for">
-          Hover anything to see where it shows up in my own work.
-        </SectionHeader>
+    <Section id="toolbox" stage="day" edge flip labelledBy="toolbox-title" className="pb-24 pt-20 md:pb-32 md:pt-28">
+      <Floater name="pinwheel" hues={["coral", "saffron", "jade", "violet"]} className="right-[4%] top-[5%] hidden md:block" size={60} depth={14} scroll={100} rotate={-10} />
 
-        <div className="grid gap-10 lg:grid-cols-[1fr_2fr] lg:gap-14">
-          <Reveal rotate={-0.8}>
-            <div className="paper-graph relative rounded-[2px] p-6 shadow-sheet sm:p-7">
-              <h3 className="m-0 text-[24px] font-[560]">
-                <HandCircle seed={31} padX={0.35} padY={0.35} delay={0.4}>
-                  {aiTools.name}
-                </HandCircle>
-              </h3>
-              <p className="hand mt-3 text-[19px]">start here ↓</p>
-              <ul className="mt-3 list-none space-y-1.5 p-0 font-mono text-[14.5px]">
-                {aiTools.items.map((t) => (
-                  <ToolItem
-                    key={t.name}
-                    tool={t}
-                    mark={
-                      <span aria-hidden className="text-vermilion">
-                        ✓
-                      </span>
-                    }
-                  />
-                ))}
-              </ul>
+      <div className="page relative">
+        <SectionHead id="toolbox-title" index="06" label="Toolbox" title="What I reach for." lede="Hover or focus a skill to see where it shows up in my own work." hue="sky" />
+
+        <div className="grid gap-5 lg:grid-cols-3">
+          <FoldIn className="lg:row-span-3">
+            <div className="stage-night relative h-full overflow-hidden rounded-[28px] p-7 shadow-lifted sm:p-8">
+              <Shards seed={61} count={6} hues={["violet", "magenta", "azure"]} size={[30, 70]} scroll={30} depth={10} opacity={0.5} />
+              <div className="relative">
+                <Origami name="crane" hues={["coral", "saffron"]} assemble className="h-24 w-24 drop-shadow-[0_18px_22px_rgba(0,0,0,.45)]" />
+                <h3 className="mt-5 text-[30px] font-[620] leading-tight tracking-[-0.02em] text-cream">{aiTools.name}</h3>
+                <p className="hand mt-1 text-[20px] text-saffron">start here ↓</p>
+                <ul className="m-0 mt-5 flex list-none flex-wrap gap-2 p-0">
+                  {aiTools.items.map((t) => (
+                    <Skill key={t.name} tool={t} tone="dark" />
+                  ))}
+                </ul>
+              </div>
             </div>
-          </Reveal>
+          </FoldIn>
 
-          <dl className="tool-groups m-0 grid grid-cols-2 gap-x-8 gap-y-9 sm:grid-cols-3">
-            {toolGroups.map((g, i) => (
-              <motion.div
-                key={g.name}
-                initial={{ opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.4 }}
-                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: (i % 3) * 0.07 }}
-              >
-                <dt className="label border-b border-dashed border-ink/25 pb-2 text-[11.5px]">{g.name}</dt>
-                <dd className="m-0 mt-3">
-                  <ul className="m-0 list-none space-y-1 p-0 font-mono text-[14px] text-ink">
-                    {g.items.map((t) => (
-                      <ToolItem key={t.name} tool={t} />
-                    ))}
-                  </ul>
-                </dd>
-              </motion.div>
-            ))}
-          </dl>
+          <div className="grid gap-5 sm:grid-cols-2 lg:col-span-2 lg:row-span-3">
+            {toolGroups.map((g, i) => {
+              const look = GROUP_LOOK[i % GROUP_LOOK.length];
+              return (
+                <FoldIn key={g.name} delay={(i % 2) * 0.08}>
+                  <div className="paper dogear relative h-full rounded-[24px] p-6 text-ink shadow-paper" style={paperVars(look.hue, "#fbf7f0")}>
+                    <div className="flex items-center justify-between gap-3">
+                      <h3 className="text-[22px] font-[620] tracking-[-0.015em]">{g.name}</h3>
+                      <Origami name={look.figure} hues={look.hues} className="mr-6 h-10 w-10 shrink-0" />
+                    </div>
+                    <div className="mt-4">
+                      <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+                        {g.items.map((t) => (
+                          <Skill key={t.name} tool={t} tone="paper" />
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </FoldIn>
+              );
+            })}
+          </div>
         </div>
       </div>
-    </section>
+    </Section>
   );
 }

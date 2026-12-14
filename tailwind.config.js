@@ -4,24 +4,38 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        paper: {
-          DEFAULT: "#F3EEE3",
-          raised: "#FAF7F0",
-          shadow: "#E2D9C6",
-          dot: "#D8CFBD",
+        // Stage colours: night (hero, AI, experience, contact) and washi paper (day sections)
+        night: {
+          950: "#07081A",
+          900: "#0D0E2A",
+          800: "#16163F",
+          700: "#221F5C",
+          600: "#2E2A78",
         },
-        rule: "#CBD9E3",
-        margin: "#E3A497",
+        washi: {
+          DEFAULT: "#FBF7F0",
+          2: "#F4EDE1",
+          3: "#E9E0D0",
+        },
         ink: {
-          DEFAULT: "#1D1B18",
-          muted: "#5F594F",
-          faint: "#8A8274",
+          DEFAULT: "#17152E",
+          muted: "#5A5774",
+          faint: "#8C89A3",
         },
-        vermilion: "#C8402A",
-        fountain: "#2347A0",
-        highlight: "#F2DE6B",
-        sticky: "#F7E58C",
-        tape: "#EFE6C8",
+        cream: {
+          DEFAULT: "#FFF7EC",
+          muted: "#BCB8DC",
+          faint: "#8885B0",
+        },
+        // Origami papers: base + deep (light tints live in src/lib/palette.ts)
+        coral: { DEFAULT: "#FF6B4A", deep: "#E0412C" },
+        saffron: { DEFAULT: "#FFC23D", deep: "#F2911B" },
+        jade: { DEFAULT: "#2FD1AE", deep: "#0E9C84" },
+        azure: { DEFAULT: "#5B8CFF", deep: "#2F57E0" },
+        violet: { DEFAULT: "#A07BFF", deep: "#6B43E8" },
+        magenta: { DEFAULT: "#FF5FA2", deep: "#D93775" },
+        leaf: { DEFAULT: "#9BDB5E", deep: "#4FAE3B" },
+        sky: { DEFAULT: "#62CCF5", deep: "#1F9BD6" },
       },
       fontFamily: {
         display: ['"Fraunces"', "Georgia", "serif"],
@@ -30,19 +44,16 @@ module.exports = {
         hand: ['"Kalam"', '"Comic Sans MS"', "cursive"],
       },
       maxWidth: {
-        page: "1200px",
-        prose: "64ch",
+        page: "1240px",
+        prose: "62ch",
       },
       boxShadow: {
-        sheet:
-          "0 1px 0 rgba(0,0,0,.04), 0 10px 20px -12px rgba(74,58,34,.30)",
-        lifted:
-          "0 1px 0 rgba(0,0,0,.04), 0 18px 30px -14px rgba(74,58,34,.38)",
-        sticky:
-          "0 1px 1px rgba(0,0,0,.05), 0 12px 18px -10px rgba(74,58,34,.35)",
+        paper: "0 1px 0 rgba(23,21,46,.05), 0 14px 28px -16px rgba(23,21,46,.35)",
+        lifted: "0 2px 0 rgba(23,21,46,.04), 0 28px 48px -22px rgba(23,21,46,.45)",
+        glow: "0 0 0 1px rgba(255,255,255,.06), 0 24px 60px -20px rgba(0,0,0,.65)",
       },
       transitionTimingFunction: {
-        paper: "cubic-bezier(0.22, 1, 0.36, 1)",
+        fold: "cubic-bezier(0.22, 1, 0.36, 1)",
       },
     },
   },

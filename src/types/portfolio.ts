@@ -4,15 +4,22 @@ export interface Link {
 }
 
 export interface ProofPoint {
-  /** The number, highlighted */
+  /** The number, big */
   value: string;
-  /** What it means, in plain words */
+  /** What it means, in plain words (full sentence; read by screen readers) */
   label: string;
+  /** The same, short enough for a tile */
+  short: string;
+  /** Whose / where, e.g. "Team MCP server" */
+  tag: string;
 }
 
 export interface AINote {
   id: "mcp" | "translation" | "agents" | "product";
   title: string;
+  /** One line on the card */
+  short: string;
+  /** The full note, unfolded on demand */
   body: string;
   metrics: string[];
   /** Which diagram nodes light up when this note is hovered */
@@ -26,6 +33,10 @@ export interface CaseStudy {
   id: string;
   title: string;
   context: string;
+  /** What it is, in one line */
+  tagline: string;
+  /** Key facts as chips on the card */
+  headline: string[];
   problem: string;
   built: string;
   outcome: string;
@@ -67,6 +78,8 @@ export interface Role {
   /** Short handwritten date for the margin, e.g. "Aug '22 → now" */
   when: string;
   summary: string;
+  /** Key facts as chips on the timeline panel */
+  highlights: string[];
   bullets?: string[];
   /** Client engagements, for consultancy roles */
   groups?: RoleGroup[];

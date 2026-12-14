@@ -1,7 +1,8 @@
 import { useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { DrawPath } from "../ink";
-import { catmullRom, roughLine } from "../../lib/sketch";
+import { catmullRom } from "../../lib/sketch";
+import { Origami } from "../origami/Figure";
 import type { PaperPlaneHandle } from "./paperPlaneScene";
 
 function hasWebGL() {
@@ -13,23 +14,9 @@ function hasWebGL() {
   }
 }
 
-/** Hand-drawn plane: the poster before WebGL is ready, and the fallback without it. */
-function SketchPlane() {
-  const outline = [
-    roughLine(40, 160, 300, 70, 11, 1.2),
-    roughLine(300, 70, 120, 190, 12, 1.2),
-    roughLine(120, 190, 40, 160, 13, 1.2),
-    roughLine(300, 70, 150, 150, 14, 1.2),
-    roughLine(150, 150, 120, 190, 15, 1.2),
-    roughLine(150, 150, 170, 210, 16, 1.2),
-    roughLine(170, 210, 300, 70, 17, 1.2),
-  ].join(" ");
-  return (
-    <svg viewBox="0 0 340 260" className="h-full w-full" aria-hidden>
-      <path d={outline} fill="none" stroke="var(--ink)" strokeWidth="2" strokeLinecap="round" />
-      <path d="M40 160 L300 70 L120 190 Z" fill="rgba(250,247,240,.7)" />
-    </svg>
-  );
+/** Flat origami plane: the poster before WebGL is ready, and the fallback without it. */
+function PosterPlane() {
+  return <Origami name="plane" hues={["coral", "violet"]} className="h-full w-full drop-shadow-[0_30px_30px_rgba(0,0,0,.45)]" />;
 }
 
 type Tail = { x: number; y: number; w: number; h: number };
@@ -49,7 +36,7 @@ function FlightTrail({ tail }: { tail: Tail }) {
   return (
     <svg
       viewBox={`0 0 ${w} ${h}`}
-      className="pointer-events-none absolute inset-0 h-full w-full overflow-visible text-ink-muted"
+      className="pointer-events-none absolute inset-0 h-full w-full overflow-visible text-cream/50"
       aria-hidden
     >
       <DrawPath d={catmullRom(pts)} dashed strokeWidth={1.4} duration={1.4} />
@@ -118,9 +105,9 @@ export default function PaperPlane() {
 
       {/* poster / fallback */}
       <div
-        className={`absolute inset-[18%] transition-opacity duration-300 ${ready ? "opacity-0" : "opacity-100"}`}
+        className={`absolute inset-[22%] transition-opacity duration-300 ${ready ? "opacity-0" : "opacity-100"}`}
       >
-        <SketchPlane />
+        <PosterPlane />
       </div>
 
       {webgl && (

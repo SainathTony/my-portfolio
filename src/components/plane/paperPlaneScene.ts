@@ -1,6 +1,7 @@
 /*
- * "Spec → shipped": a notebook page with an agent spec folds itself into a
- * paper plane, then flies with the cursor and away on scroll.
+ * "Spec → shipped": a sheet of origami paper with an agent spec on its white
+ * side folds itself into a paper plane — the coloured side comes out as it
+ * folds — then flies with the cursor and away on scroll.
  *
  * Plain three.js (no R3F) so this lazy chunk stays small. The sheet is a dense
  * grid; each fold is a rigid rotation of the vertices on one side of a crease,
@@ -91,7 +92,7 @@ function drawSpecTexture(maxAniso: number) {
   c.height = 1448;
   const g = c.getContext("2d")!;
 
-  g.fillStyle = "#FAF7F0";
+  g.fillStyle = "#FFFAF2";
   g.fillRect(0, 0, c.width, c.height);
 
   // grain
@@ -105,10 +106,10 @@ function drawSpecTexture(maxAniso: number) {
   }
   g.putImageData(img, 0, 0);
 
-  // ruled lines + red margin
+  // faint guide lines + a coloured margin, like printed origami paper
   const LINE = 64;
   const FIRST = 250;
-  g.strokeStyle = "rgba(120, 156, 190, 0.45)";
+  g.strokeStyle = "rgba(160, 123, 255, 0.22)";
   g.lineWidth = 2;
   for (let y = FIRST; y < c.height - 40; y += LINE) {
     g.beginPath();
@@ -116,22 +117,22 @@ function drawSpecTexture(maxAniso: number) {
     g.lineTo(c.width, y);
     g.stroke();
   }
-  g.strokeStyle = "rgba(200, 64, 42, 0.55)";
-  g.lineWidth = 2.5;
-  g.beginPath();
-  g.moveTo(132, 0);
-  g.lineTo(132, c.height);
-  g.stroke();
+  const margin = g.createLinearGradient(0, 0, 0, c.height);
+  margin.addColorStop(0, "#FFC23D");
+  margin.addColorStop(0.5, "#FF6B4A");
+  margin.addColorStop(1, "#FF5FA2");
+  g.fillStyle = margin;
+  g.fillRect(126, 0, 8, c.height);
 
   // header
-  const ink = "#1D1B18";
-  const pen = "#2347A0";
-  const red = "#C8402A";
+  const ink = "#17152E";
+  const pen = "#6B43E8";
+  const red = "#E0412C";
   g.fillStyle = ink;
   g.font = '700 74px "Kalam", cursive';
   g.fillText("agent.spec", 166, 160);
   g.font = '500 26px "IBM Plex Mono", monospace';
-  g.fillStyle = "#5F594F";
+  g.fillStyle = "#5A5774";
   g.fillText("DRAFT 3", 800, 150);
 
   // spec lines — the way I write them before any code
@@ -148,11 +149,11 @@ function drawSpecTexture(maxAniso: number) {
   let y = FIRST + LINE - 14;
   for (const [k, v, struck] of rows) {
     g.font = '700 44px "Kalam", cursive';
-    g.fillStyle = struck ? "rgba(29,27,24,0.55)" : ink;
+    g.fillStyle = struck ? "rgba(23,21,46,0.5)" : ink;
     const kw = g.measureText(`${k}:`).width;
     g.fillText(`${k}:`, 166, y);
     g.font = '400 44px "Kalam", cursive';
-    g.fillStyle = struck ? "rgba(35,71,160,0.55)" : pen;
+    g.fillStyle = struck ? "rgba(107,67,232,0.5)" : pen;
     g.fillText(v, 166 + kw + 18, y);
     if (struck) {
       const total = kw + 18 + g.measureText(v).width;
@@ -202,19 +203,25 @@ function drawSpecTexture(maxAniso: number) {
   return tex;
 }
 
+/** The coloured side: a sunrise gradient (nose → tail), with paper fibre. */
 function drawBackTexture() {
   const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 362;
+  c.width = 512;
+  c.height = 724;
   const g = c.getContext("2d")!;
-  g.fillStyle = "#F7F3EA";
+  const grad = g.createLinearGradient(0, 0, c.width * 0.35, c.height);
+  grad.addColorStop(0, "#FFC23D");
+  grad.addColorStop(0.32, "#FF6B4A");
+  grad.addColorStop(0.62, "#FF5FA2");
+  grad.addColorStop(1, "#7B55F0");
+  g.fillStyle = grad;
   g.fillRect(0, 0, c.width, c.height);
   const img = g.getImageData(0, 0, c.width, c.height);
   for (let i = 0; i < img.data.length; i += 4) {
-    const n = (Math.random() - 0.5) * 12;
+    const n = (Math.random() - 0.5) * 16;
     img.data[i] += n;
     img.data[i + 1] += n;
-    img.data[i + 2] += n * 0.8;
+    img.data[i + 2] += n;
   }
   g.putImageData(img, 0, 0);
   const tex = new CanvasTexture(c);
@@ -395,8 +402,11 @@ export function createPaperPlane(
   camera.position.set(0, 0.35, 7.4);
   camera.lookAt(0, 0, 0);
 
-  scene.add(new HemisphereLight(0xffffff, 0xf1e8d6, 2.0)); // light ground bounce: no muddy underside
-  const key = new DirectionalLight(0xfff0da, 2.1);
+  scene.add(new HemisphereLight(0xfff4e6, 0x6b5bd6, 1.9)); // violet bounce from the night stage below
+  const rim = new DirectionalLight(0x8fb4ff, 1.1); // cool rim from behind: edges glow against the dark
+  rim.position.set(3, 1.5, -4);
+  scene.add(rim);
+  const key = new DirectionalLight(0xfff0da, 2.2);
   key.position.set(-2.2, 3.2, 6);
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
@@ -414,7 +424,7 @@ export function createPaperPlane(
   // Invisible "page" behind the sheet that only receives its soft shadow.
   const page = new Mesh(
     new PlaneGeometry(14, 10),
-    new ShadowMaterial({ color: new Color("#4a3a22"), opacity: 0.16 }),
+    new ShadowMaterial({ color: new Color("#05051a"), opacity: 0.32 }),
   );
   page.position.z = -0.9;
   page.receiveShadow = true;
@@ -438,6 +448,7 @@ export function createPaperPlane(
 
   const front = drawSpecTexture(renderer.capabilities.getMaxAnisotropy());
   const back = drawBackTexture();
+  back.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const frontMat = new MeshStandardMaterial({
     map: front,
     roughness: 0.9,

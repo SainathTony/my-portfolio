@@ -3,42 +3,55 @@
 @tailwind utilities;
 
 /* ------------------------------------------------------------------
-   Lab Notebook — design tokens
-   Paper is the identity, so there is deliberately no dark mode.
+   Origami — design tokens
+   Colourful folded paper on a stage that moves from night to day:
+   night (hero, AI) → dawn → day → dusk (experience) → day → sunset (contact).
 ------------------------------------------------------------------- */
 :root {
   color-scheme: light;
-  --paper: #f3eee3;
-  --paper-raised: #faf7f0;
-  --paper-shadow: #e2d9c6;
-  --paper-dot: #d8cfbd;
-  --rule: #cbd9e3;
-  --margin: #e3a497;
-  --ink: #1d1b18;
-  --ink-muted: #5f594f;
-  --vermilion: #c8402a;
-  --fountain: #2347a0;
-  --highlight: rgba(242, 222, 107, 0.6);
-  --ease-paper: cubic-bezier(0.22, 1, 0.36, 1);
+  --night: #0d0e2a;
+  --night-2: #16163f;
+  --washi: #fbf7f0;
+  --washi-2: #f4ede1;
+  --ink: #17152e;
+  --ink-muted: #5a5774;
+  --cream: #fff7ec;
+  --cream-muted: #bcb8dc;
+  --coral: #ff6b4a;
+  --saffron: #ffc23d;
+  --jade: #2fd1ae;
+  --azure: #5b8cff;
+  --violet: #a07bff;
+  --magenta: #ff5fa2;
+  --ease-fold: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* Generated paper grain: fine fibres + slow mottling. Static, never animated. */
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .29 0 0 0 0 .23 0 0 0 0 .13 1.6 0 0 0 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.24'/%3E%3C/svg%3E");
-  --mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='700'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .36 0 0 0 0 .2 1.4 0 0 0 -.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)' opacity='.05'/%3E%3C/svg%3E");
+  /* Neutral paper fibre: blended over any colour with `overlay`, so every sheet has tooth. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.45'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 @layer base {
   html {
-    scroll-behavior: smooth;
-    scroll-padding-top: 80px;
+    scroll-padding-top: 84px;
     -webkit-text-size-adjust: 100%;
+  }
+  /* Lenis owns smooth scrolling when it runs; native smooth scroll is the fallback. */
+  html:not(.lenis) {
+    scroll-behavior: smooth;
+  }
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+  .lenis.lenis-stopped {
+    overflow: clip;
+  }
+  .lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
   }
 
   body {
-    @apply font-sans text-ink antialiased;
-    /* tape and stamps hang over sheet edges on purpose; clip (not hidden) keeps position: sticky working */
+    @apply bg-washi font-sans text-ink antialiased;
     overflow-x: clip;
-    background-color: var(--paper);
-    background-image: var(--grain), var(--mottle);
     font-size: 17px;
     line-height: 1.6;
     text-rendering: optimizeLegibility;
@@ -52,7 +65,7 @@
   }
 
   ::selection {
-    background: var(--highlight);
+    background: rgba(255, 194, 61, 0.55);
     color: var(--ink);
   }
 
@@ -61,9 +74,9 @@
   }
 
   :focus-visible {
-    outline: 2px dashed var(--fountain);
+    outline: 2px solid var(--azure);
     outline-offset: 3px;
-    border-radius: 2px;
+    border-radius: 4px;
   }
 
   h1,
@@ -71,8 +84,8 @@
   h3 {
     @apply font-display;
     font-variation-settings:
-      "SOFT" 30,
-      "WONK" 1;
+      "SOFT" 40,
+      "WONK" 0;
     text-wrap: balance;
   }
 
@@ -81,7 +94,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    html {
+    html:not(.lenis) {
       scroll-behavior: auto;
     }
   }
@@ -92,227 +105,330 @@
     @apply mx-auto w-full max-w-page px-5 md:px-8;
   }
 
-  /* Mono label used for eyebrows, dates, stacks and figure captions */
+  /* Mono label: eyebrows, dates, stacks, captions */
   .label {
-    @apply font-mono text-[12.5px] uppercase tracking-[0.08em] text-ink-muted;
+    @apply font-mono text-[12px] uppercase tracking-[0.1em];
   }
 
   .hand {
-    @apply font-hand text-fountain;
-    line-height: 1.25;
+    @apply font-hand;
+    line-height: 1.2;
   }
 
-  /* A raised sheet of paper */
-  .sheet {
-    @apply relative rounded-[2px] shadow-sheet;
-    background-color: var(--paper-raised);
-    background-image: var(--grain);
+  /* ---------------------------------------------------------- stages */
+
+  /*
+   * Glows sit away from the top and bottom edges, so neighbouring stages (and the folded
+   * edges between them) meet on plain colour without a seam.
+   */
+  .stage-night {
+    background:
+      radial-gradient(60% 50% at 78% 26%, rgba(107, 67, 232, 0.55), transparent 70%),
+      radial-gradient(40% 30% at 6% 70%, rgba(255, 107, 74, 0.3), transparent 70%),
+      radial-gradient(34% 28% at 96% 68%, rgba(47, 209, 174, 0.18), transparent 70%),
+      linear-gradient(180deg, #090a22 0%, #14133d 100%);
+    color: var(--cream);
+  }
+  .stage-twilight {
+    background:
+      radial-gradient(46% 26% at 12% 30%, rgba(91, 140, 255, 0.26), transparent 70%),
+      radial-gradient(50% 30% at 90% 64%, rgba(255, 95, 162, 0.2), transparent 70%),
+      linear-gradient(180deg, #14133d 0%, #1d1650 70%, #2a1a55 100%);
+    color: var(--cream);
+  }
+  .stage-dawn {
+    background:
+      radial-gradient(42% 26% at 4% 38%, rgba(255, 194, 61, 0.2), transparent 70%),
+      radial-gradient(38% 24% at 98% 30%, rgba(255, 95, 162, 0.13), transparent 70%),
+      radial-gradient(40% 24% at 70% 70%, rgba(47, 209, 174, 0.11), transparent 70%),
+      var(--washi);
+  }
+  .stage-day {
+    background:
+      radial-gradient(36% 22% at 100% 30%, rgba(91, 140, 255, 0.1), transparent 70%),
+      radial-gradient(36% 22% at 0% 66%, rgba(255, 107, 74, 0.08), transparent 70%),
+      var(--washi);
+  }
+  .stage-mint {
+    background:
+      radial-gradient(40% 26% at 0% 36%, rgba(47, 209, 174, 0.16), transparent 70%),
+      radial-gradient(40% 26% at 100% 68%, rgba(160, 123, 255, 0.14), transparent 70%),
+      var(--washi);
+  }
+  .stage-dusk {
+    background:
+      radial-gradient(46% 30% at 88% 38%, rgba(255, 95, 162, 0.28), transparent 70%),
+      radial-gradient(46% 30% at 8% 68%, rgba(91, 140, 255, 0.24), transparent 70%),
+      linear-gradient(180deg, #1a1440 0%, #23174a 100%);
+    color: var(--cream);
+  }
+  .stage-sunset {
+    background:
+      radial-gradient(52% 34% at 50% 68%, rgba(255, 107, 74, 0.5), transparent 70%),
+      radial-gradient(38% 28% at 92% 58%, rgba(255, 194, 61, 0.3), transparent 70%),
+      radial-gradient(38% 28% at 4% 52%, rgba(217, 55, 117, 0.32), transparent 70%),
+      linear-gradient(180deg, #0f0f30 0%, #231650 100%);
+    color: var(--cream);
   }
 
-  /* Paper types */
-  .paper-dots {
-    background-image: radial-gradient(
-      circle at 1px 1px,
-      var(--paper-dot) 1.1px,
-      transparent 1.3px
-    );
-    background-size: 24px 24px;
-  }
-
-  .paper-graph {
-    background-color: var(--paper-raised);
-    background-image:
-      var(--grain),
-      linear-gradient(rgba(140, 170, 196, 0.42) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(140, 170, 196, 0.42) 1px, transparent 1px),
-      linear-gradient(rgba(140, 170, 196, 0.2) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(140, 170, 196, 0.2) 1px, transparent 1px);
-    background-size:
-      220px 220px,
-      40px 40px,
-      40px 40px,
-      8px 8px,
-      8px 8px;
-    background-position: 0 0, -1px -1px, -1px -1px, -1px -1px, -1px -1px;
-  }
-
-  .paper-ruled {
-    background-color: var(--paper-raised);
-    background-image:
-      var(--grain),
-      linear-gradient(
-        90deg,
-        transparent var(--margin-x, 132px),
-        var(--margin) var(--margin-x, 132px),
-        var(--margin) calc(var(--margin-x, 132px) + 1px),
-        transparent calc(var(--margin-x, 132px) + 1px),
-        transparent calc(var(--margin-x, 132px) + 4px),
-        rgba(227, 164, 151, 0.55) calc(var(--margin-x, 132px) + 4px),
-        rgba(227, 164, 151, 0.55) calc(var(--margin-x, 132px) + 5px),
-        transparent calc(var(--margin-x, 132px) + 5px)
-      ),
-      repeating-linear-gradient(
-        to bottom,
-        transparent 0,
-        transparent 31px,
-        var(--rule) 31px,
-        var(--rule) 32px
-      );
-    background-size: 220px 220px, 100% 100%, 100% 32px;
-  }
-
-  /* nudge the rules so text baselines sit on them */
-  .ruled-offset {
-    background-position: 0 0, 0 0, 0 -6px;
-  }
-
-  /* Page corner that curls up on hover */
-  .curl::after {
+  /* Fibre on top of anything: `grain` on a positioned element */
+  .grain::after {
     content: "";
     position: absolute;
-    right: 0;
-    bottom: 0;
-    width: 0;
-    height: 0;
-    background: linear-gradient(
-      315deg,
-      var(--paper) 0 50%,
-      #e9e2d2 50%,
-      #fbf9f3 72%,
-      #e2d9c6 100%
-    );
-    box-shadow: -3px -3px 6px -2px rgba(74, 58, 34, 0.25);
-    border-top-left-radius: 2px;
-    transition:
-      width 260ms var(--ease-paper),
-      height 260ms var(--ease-paper);
-  }
-  .curl:hover::after {
-    width: 30px;
-    height: 30px;
-  }
-
-  /* Index card: ruled with a red header line */
-  .index-card {
-    @apply relative rounded-[2px] shadow-sheet;
-    background-color: var(--paper-raised);
-    background-image:
-      var(--grain),
-      linear-gradient(
-        to bottom,
-        transparent 76px,
-        rgba(200, 64, 42, 0.55) 76px,
-        rgba(200, 64, 42, 0.55) 77px,
-        transparent 77px
-      ),
-      repeating-linear-gradient(
-        to bottom,
-        transparent 0,
-        transparent 29px,
-        rgba(140, 170, 196, 0.38) 29px,
-        rgba(140, 170, 196, 0.38) 30px
-      );
-    background-size: 220px 220px, 100% 100%, 100% 30px;
-    background-position: 0 0, 0 0, 0 18px;
-  }
-
-  /* Washi tape strip */
-  .tape {
-    position: absolute;
-    width: 96px;
-    height: 26px;
-    background: rgba(239, 230, 200, 0.78);
+    inset: 0;
     background-image: var(--grain);
-    box-shadow: 0 1px 2px rgba(74, 58, 34, 0.12);
-    clip-path: polygon(
-      0 8%, 4% 0, 8% 10%, 12% 0, 88% 0, 92% 9%, 96% 0, 100% 10%,
-      100% 90%, 96% 100%, 92% 91%, 88% 100%, 12% 100%, 8% 92%, 4% 100%, 0 90%
-    );
+    mix-blend-mode: overlay;
+    opacity: 0.45;
+    pointer-events: none;
+    border-radius: inherit;
+  }
+
+  /* ----------------------------------------------------------- paper */
+
+  /*
+   * A sheet of origami paper. Set --p-light / --p-base / --p-deep (paperVars()).
+   * Two layers: a lit/shadowed split along a diagonal crease, over the paper's own gradient.
+   */
+  .paper {
+    position: relative;
+    isolation: isolate;
+    background:
+      linear-gradient(
+        var(--crease, 128deg),
+        rgba(255, 255, 255, 0.14) 0 49.8%,
+        rgba(255, 255, 255, 0.5) 49.9%,
+        rgba(0, 0, 0, 0.06) 50.1%,
+        rgba(0, 0, 0, 0.05) 100%
+      ),
+      linear-gradient(150deg, var(--p-light) 0%, var(--p-base) 46%, var(--p-deep) 100%);
+  }
+  .paper-flat {
+    position: relative;
+    isolation: isolate;
+    background: linear-gradient(150deg, var(--p-light) 0%, var(--p-base) 55%, var(--p-deep) 120%);
+  }
+
+  /* Folded-down corner. --behind is whatever the card sits on. */
+  .dogear::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
     z-index: 2;
+    width: var(--ear, 30px);
+    height: var(--ear, 30px);
+    background:
+      linear-gradient(to bottom left, var(--behind, var(--washi)) 50%, transparent 50%),
+      linear-gradient(
+        to top right,
+        rgba(0, 0, 0, 0.22) 0%,
+        transparent 38%
+      ),
+      linear-gradient(to bottom left, transparent 50%, #fffaf2 50%, var(--p-light, #fff) 100%);
+    border-top-right-radius: inherit;
+    pointer-events: none;
   }
 
-  /* Highlighter swipe — animated by toggling .is-on */
-  .hl {
-    background-image: linear-gradient(
-      100deg,
-      transparent 0.2em,
-      var(--highlight) 0.35em,
-      rgba(242, 222, 107, 0.5) 85%,
-      transparent 98%
+  /* Folded corner on any background: the corner is cut away and the flap drawn inside. */
+  .dogear-cut {
+    clip-path: polygon(0 0, calc(100% - var(--ear, 30px)) 0, 100% var(--ear, 30px), 100% 100%, 0 100%);
+  }
+  .dogear-cut::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 2;
+    width: var(--ear, 30px);
+    height: var(--ear, 30px);
+    background:
+      linear-gradient(to top right, rgba(0, 0, 0, 0.18), transparent 45%),
+      linear-gradient(to bottom left, transparent 50%, #fffaf2 50%, var(--p-light, #fff) 100%);
+    pointer-events: none;
+  }
+
+  /* Specular light that follows the cursor (set --sx / --sy) */
+  .sheen::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    background: radial-gradient(
+      circle at var(--sx, 30%) var(--sy, 20%),
+      rgba(255, 255, 255, 0.42),
+      transparent 48%
     );
-    background-repeat: no-repeat;
-    background-size: 0% 72%;
-    background-position: 0 70%;
-    transition: background-size 900ms var(--ease-paper);
-    padding: 0 0.12em;
-    margin: 0 -0.12em;
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
-  }
-  .hl.is-on {
-    background-size: 100% 72%;
+    opacity: var(--sheen, 0);
+    transition: opacity 300ms var(--ease-fold);
+    pointer-events: none;
+    mix-blend-mode: soft-light;
   }
 
-  /* Pen strike-through — animated by toggling .is-on (see <Strike>) */
-  .strike {
-    background-image: linear-gradient(rgba(200, 64, 42, 0.88), rgba(200, 64, 42, 0.88));
-    background-repeat: no-repeat;
-    background-size: 0% 2px;
-    background-position: 0 58%;
-    transition:
-      background-size 700ms var(--ease-paper),
-      color 500ms ease;
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
-  }
-  .strike.is-on {
-    background-size: 100% 2px;
-    color: #8a8274;
+  /* Cursor tilt (see <Tilt>): variables are written by JS, the easing smooths them */
+  .tilt {
+    transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))
+      translateY(calc(var(--lift, 0) * -4px));
+    transition: transform 450ms var(--ease-fold);
+    transform-style: preserve-3d;
   }
 
-  /* Toolbox: "used in …" note that appears over a skill on hover */
-  .tool-name {
-    @apply cursor-default decoration-fountain/50 decoration-dotted underline-offset-4;
+  /* Gradient ink for headline words */
+  .ink-sunrise {
+    background: linear-gradient(100deg, #ffd166 0%, #ff8a5b 38%, #ff5fa2 72%, #b388ff 100%);
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: shimmer 9s ease-in-out infinite alternate;
   }
-  .tool:hover .tool-name {
-    @apply underline;
+  .ink-lagoon {
+    background: linear-gradient(100deg, #2f57e0 0%, #6b43e8 45%, #d93775 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* ------------------------------------------------------- controls */
+
+  .btn-primary {
+    @apply relative inline-flex min-h-[50px] items-center gap-2 overflow-hidden rounded-full px-7 text-[16px] font-semibold text-ink shadow-[0_10px_30px_-10px_rgba(255,107,74,.7)] transition-[transform,box-shadow] duration-300 ease-fold hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-12px_rgba(255,107,74,.85)] active:translate-y-0;
+    background: linear-gradient(110deg, #ffc23d, #ff6b4a 55%, #ff5fa2);
+  }
+  .btn-ghost {
+    @apply inline-flex min-h-[46px] items-center gap-2 rounded-full border px-5 text-[15px] font-medium transition-colors duration-200;
+  }
+  .btn-ghost-light {
+    @apply btn-ghost border-cream/25 text-cream hover:border-cream/60 hover:bg-cream/10;
+  }
+  .btn-ghost-dark {
+    @apply btn-ghost border-ink/20 text-ink hover:border-ink/50 hover:bg-ink/5;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[11px] uppercase leading-[20px] tracking-[0.06em];
+  }
+
+  .link-under {
+    @apply underline decoration-1 underline-offset-4 transition-[text-decoration-color] duration-200;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  }
+  .link-under:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* Toolbox: "used in …" note over a skill on hover / focus */
+  .tool {
+    @apply relative;
   }
   .tool-note {
-    @apply pointer-events-none absolute bottom-[calc(100%+6px)] left-0 z-10 translate-y-1 whitespace-nowrap rounded-[2px] bg-paper-raised px-2 py-1 font-mono text-[10.5px] uppercase tracking-[0.06em] text-fountain opacity-0 shadow-sticky transition-[opacity,transform] duration-200 ease-paper;
+    @apply pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-20 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-md bg-ink px-2.5 py-1 font-mono text-[10.5px] uppercase tracking-[0.06em] text-cream opacity-0 shadow-lifted transition-[opacity,transform] duration-200 ease-fold;
   }
-  .tool:hover .tool-note {
+  .tool:hover .tool-note,
+  .tool:focus-visible .tool-note {
     @apply translate-y-0 opacity-100;
   }
-  /* the last column opens its notes leftwards, so they never run off the page */
-  .tool-groups > :nth-child(3n) .tool-note {
-    left: auto;
-    right: 0;
-  }
-  /* phones have no hover: keep the note for screen readers only, so it can't widen the page */
   @media (max-width: 639px) {
     .tool-note {
       @apply sr-only;
     }
   }
 
-  .link-ink {
-    @apply underline decoration-ink/30 decoration-1 transition-colors duration-200 hover:text-fountain hover:decoration-fountain;
+  /* Flip card: two faces, one turn. Toggle .is-flipped (or hover/focus where marked). */
+  .flip {
+    perspective: 1200px;
+  }
+  .flip-inner {
+    position: relative;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 800ms var(--ease-fold);
+  }
+  .flip.is-flipped .flip-inner {
+    transform: rotateY(180deg);
+  }
+  .flip-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: inherit;
+  }
+  .flip-back {
+    transform: rotateY(180deg);
+  }
+  @media (hover: hover) {
+    .flip-hover:hover .flip-inner {
+      transform: rotateY(180deg);
+    }
+  }
+  .flip-hover:focus-visible .flip-inner {
+    transform: rotateY(180deg);
   }
 
-  .btn-ink {
-    @apply inline-flex min-h-[48px] items-center gap-2 rounded-[2px] bg-ink px-6 text-[16px] font-medium text-paper-raised shadow-sheet transition-[transform,box-shadow,background-color] duration-200 ease-paper hover:-translate-y-px hover:bg-[#2b2823] hover:shadow-lifted active:translate-y-0;
+  /* Pen strike-through, drawn across wrapped lines by toggling .is-on */
+  .strike {
+    background-image: linear-gradient(var(--strike, #e0412c), var(--strike, #e0412c));
+    background-repeat: no-repeat;
+    background-size: 0% 2px;
+    background-position: 0 58%;
+    transition: background-size 650ms var(--ease-fold);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .strike.is-on {
+    background-size: 100% 2px;
   }
 
-  .btn-paper {
-    @apply inline-flex min-h-[44px] items-center gap-2 rounded-[2px] border border-ink/80 px-4 font-mono text-[12.5px] uppercase tracking-[0.08em] text-ink transition-colors duration-200 hover:bg-ink hover:text-paper-raised;
+  /* Accordion "unfold" for details: grid rows 0fr → 1fr, with a crease-like rotate */
+  .fold-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 520ms var(--ease-fold);
+  }
+  .fold-panel > div {
+    overflow: hidden;
+    min-height: 0;
+  }
+  .fold-panel > div > * {
+    transform-origin: 50% 0;
+    transform: perspective(700px) rotateX(-70deg);
+    opacity: 0;
+    transition:
+      transform 520ms var(--ease-fold),
+      opacity 300ms ease;
+  }
+  .fold-panel.is-open {
+    grid-template-rows: 1fr;
+  }
+  .fold-panel.is-open > div > * {
+    transform: none;
+    opacity: 1;
+  }
+
+  /* Native <dialog> that unfolds like a letter */
+  .fold-dialog {
+    @apply m-auto max-h-[88svh] w-[min(760px,calc(100vw-24px))] overflow-visible bg-transparent p-0 text-ink;
+  }
+  .fold-dialog::backdrop {
+    background: rgba(9, 10, 34, 0.62);
+    backdrop-filter: blur(6px);
+  }
+  .fold-dialog[open] .fold-sheet {
+    animation: unfold 700ms var(--ease-fold) both;
+  }
+  .fold-dialog[open]::backdrop {
+    animation: fade 300ms ease both;
   }
 }
 
-/* Hero entrance in pure CSS: the prerendered headline paints without waiting for JS (good for LCP). */
+/* --------------------------------------------------------- keyframes */
+
+/* Hero entrance in pure CSS: prerendered content paints without waiting for JS (LCP). */
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(16px);
   }
   to {
     opacity: 1;
@@ -320,27 +436,131 @@
   }
 }
 .rise {
-  animation: rise 700ms var(--ease-paper) both;
+  animation: rise 800ms var(--ease-fold) both;
 }
 
-/* Receipt feeding out of a thermal printer: stepped, so it ticks out line by line. Pure CSS for the same LCP reason. */
-@keyframes print {
-  from {
-    /* past the slot by a little more than the drop shadow, so no shadow peeks out before printing */
-    transform: translateY(calc(-100% - 28px));
+/* A tile folding down from its top crease. Pure CSS for the same reason. */
+@keyframes unfold {
+  0% {
+    opacity: 0;
+    transform: perspective(1000px) rotateX(-92deg);
   }
-  to {
-    transform: none;
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1000px) rotateX(0deg);
   }
 }
-.print {
-  animation: print 1300ms steps(18, end) both;
+.unfold {
+  transform-origin: 50% 0;
+  animation: unfold 1000ms var(--ease-fold) both;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+/* Slow drift for floating origami: set --dx, --dy, --r0, --r1 inline */
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(var(--r0, 0deg));
+  }
+  50% {
+    transform: translate3d(var(--dx, 10px), var(--dy, -16px), 0) rotate(var(--r1, 5deg));
+  }
+}
+.drift {
+  animation: drift var(--dur, 9s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+@keyframes marquee {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+.marquee {
+  animation: marquee var(--dur, 40s) linear infinite;
+}
+.marquee-rev {
+  animation: marquee var(--dur, 40s) linear infinite reverse;
+}
+
+@keyframes ping-soft {
+  0% {
+    box-shadow: 0 0 0 0 rgba(47, 209, 174, 0.7);
+  }
+  100% {
+    box-shadow: 0 0 0 9px rgba(47, 209, 174, 0);
+  }
+}
+.live-dot {
+  @apply inline-block h-2 w-2 rounded-full bg-jade;
+  animation: ping-soft 1.8s ease-out infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.spin-slow {
+  animation: spin var(--dur, 24s) linear infinite;
+}
+
+/* A loop station swelling as the plane passes it */
+@keyframes node-pulse {
+  0% {
+    transform: scale(1.25);
+  }
+  14%,
+  100% {
+    transform: scale(1);
+  }
+}
+.loop-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: node-pulse 10s ease-out infinite;
+}
+
+/* Marching dashes along a path: direction of flow */
+@keyframes dash-flow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+.dash-flow {
+  stroke-dasharray: 4 10;
+  animation: dash-flow 1.4s linear infinite;
+}
+
+/* Mouse parallax: a layer moves by --d px per unit of pointer offset (--mx / --my in −1…1). */
+.depth {
+  transform: translate3d(calc(var(--mx, 0) * var(--d, 0) * 1px), calc(var(--my, 0) * var(--d, 0) * 1px), 0);
+  will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hl,
+  .fold-panel,
+  .fold-panel > div > *,
+  .flip-inner,
   .strike {
     transition: none;
+  }
+  .depth {
+    transform: none;
   }
   *,
   *::before,
