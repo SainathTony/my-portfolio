@@ -43,9 +43,11 @@ export const links = {
 } satisfies Record<string, string>;
 
 export const hero = {
-  headlineStart: "I build AI agents into products that",
-  headlineCircled: "already have users",
-  marginNote: "not demos.",
+  // Condenses the eyebrow (senior full-stack · applied AI) and `sub` (LLM pipelines, MCP tools and
+  // agents wired into real systems). "Folded in" = integrated into the product, echoing the origami.
+  headlineStart: "Full-stack products, with",
+  headlineCircled: "AI folded in",
+  marginNote: "not bolted on.",
   sub: "Six years of production engineering at ThoughtWorks and Everest Engineering — now wiring LLM pipelines, MCP tools and agents into real systems, on a token budget.",
 };
 

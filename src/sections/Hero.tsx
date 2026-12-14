@@ -10,7 +10,7 @@ import { CreasePattern, Floater, Shards } from "../components/origami/Scenery";
 // Small wrapper (poster + trail). three.js itself is dynamically imported inside it after idle.
 import PaperPlane from "../components/plane/PaperPlane";
 
-/** "not demos." — the one handwritten note on the screen, tucked under the gradient words. */
+/** "not bolted on." — the one handwritten note on the screen, tucked under the gradient words. */
 function MarginNote() {
   const reduce = useReducedMotion();
   const arrow = roughArrow(46, 34, 14, 4, 0.3, 21, 8);
